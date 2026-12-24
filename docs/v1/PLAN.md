@@ -1,6 +1,6 @@
 # Plan, phase 1: mappings and basic scan
 
-Status: draft, waiting for approval. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
+Status: done on 2026-12-24. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
 
 ## Summary
 
@@ -82,7 +82,7 @@ Each `.go` file except `main.go` has a `_test.go` file next to it.
     - Skills: `golang-cli`, `golang-testing`
     - Verify: `go test -race ./internal/output/...` passes
 
-- [ ] Task 7: `sapu scan`
+- [x] Task 7: `sapu scan`
     - What: connect the pieces, with an optional path, `--type` and exit codes.
     - Files: `cmd/scan.go`, `cmd/scan_test.go`, `cmd/root.go`
     - Skills: `golang-spf13-cobra`, `golang-cli`
@@ -104,22 +104,22 @@ Each `.go` file except `main.go` has a `_test.go` file next to it.
 
 ## Test plan
 
-- [ ] R1: Every folder matching a mapping is found at any depth, including nested modules and modules of a different stack
+- [x] R1: Every folder matching a mapping is found at any depth, including nested modules and modules of a different stack
     - Tested in: Tasks 4, 5
     - How: `TestScan` on the PRD's `shop/` tree, a module four levels deep and a Vite module inside a Maven project
-- [ ] R2: A `build/` or `target/` folder without its marker file is never listed
+- [x] R2: A `build/` or `target/` folder without its marker file is never listed
     - Tested in: Tasks 4, 5
     - How: `TestMatch`, a "without marker" case for each of the 20 mappings
-- [ ] R3: Each row has type, size, last change and path, sorted by largest first, with totals; build output and dependencies are separate groups
+- [x] R3: Each row has type, size, last change and path, sorted by largest first, with totals; build output and dependencies are separate groups
     - Tested in: Tasks 6, 7 (type, path and groups only; completed in v2)
     - How: `TestTable` checks headings, group membership and that a folder with several types appears once
-- [ ] R12: Symbolic links are never followed during scan or delete
+- [x] R12: Symbolic links are never followed during scan or delete
     - Tested in: Task 5 (scan only; completed in v4)
     - How: `TestScan` with a link to a project outside the path, a link loop and a link named `target`
-- [ ] R13: A locked or forbidden folder is reported, and the rest still get processed
+- [x] R13: A locked or forbidden folder is reported, and the rest still get processed
     - Tested in: Tasks 5, 7 (scan only; completed in v4)
     - How: a folder with no permissions beside a valid project; the project is listed and the exit code is `2`. Skipped on Windows and when run as root
-- [ ] AC1: **License file** in the repository from the first commit.
+- [x] AC1: **License file** in the repository from the first commit.
     - Tested in: Task 1
     - How: `git ls-tree HEAD LICENSE` after the first commit
 

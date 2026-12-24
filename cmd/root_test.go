@@ -25,6 +25,8 @@ func TestExecute(t *testing.T) {
 		{name: "help flag prints help", args: []string{"--help"}, wantStdout: "Usage:\n  sapu"},
 		{name: "unknown command fails", args: []string{"bogus"}, wantCode: 1, wantStderr: `unknown command "bogus"`},
 		{name: "unknown flag fails", args: []string{"--bogus"}, wantCode: 1, wantStderr: "unknown flag: --bogus"},
+		{name: "error text is escaped", args: []string{"--a\x1bb"}, wantCode: 1, wantStderr: `unknown flag: --a\x1bb`},
+		{name: "help lists scan", args: []string{"--help"}, wantStdout: "scan "},
 	}
 
 	for _, tt := range tests {
