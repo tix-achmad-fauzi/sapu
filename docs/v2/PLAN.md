@@ -1,6 +1,6 @@
 # Plan, phase 2: Git check, sizes and saved scan
 
-Status: approved on 2026-12-24. Needs v1. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
+Status: done on 2026-12-24. Needs v1. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
 
 ## Summary
 
@@ -91,7 +91,7 @@ Each has a `_test.go` file next to it.
     - Skills: `golang-spf13-cobra`, `golang-cli`
     - Verify: `go test -race ./cmd/...` passes
 
-- [ ] Task 8: Benchmark and record decisions
+- [x] Task 8: Benchmark and record decisions
     - What: a benchmark that generates 200 projects, and notes on P1 and the stderr rule in AGENTS.md and the source PRD.
     - Files: `internal/scanner/scan_bench_test.go`, `AGENTS.md`, `docs/PRD.md`
     - Skills: `golang-benchmark`, `golang-performance`
@@ -116,25 +116,25 @@ Each has a `_test.go` file next to it.
 
 ## Test plan
 
-- [ ] R3: Each row has type, size, last change and path, sorted by largest first, with totals; build output and dependencies are separate groups
+- [x] R3: Each row has type, size, last change and path, sorted by largest first, with totals; build output and dependencies are separate groups
     - Tested in: Tasks 1, 6, 7
     - How: `TestTable` compares the full output of the PRD example with a fixed clock
-- [ ] R4: `list` shows the saved result and its date; with no saved scan, it says to run `scan`
+- [x] R4: `list` shows the saved result and its date; with no saved scan, it says to run `scan`
     - Tested in: Tasks 5, 7
     - How: `TestList` with a saved, missing and damaged file; one case removes the scanned tree first to prove the disk isn't searched
-- [ ] R7: In a Git project, a folder is deleted only if it holds no tracked file and Git ignores everything in it
+- [x] R7: In a Git project, a folder is deleted only if it holds no tracked file and Git ignores everything in it
     - Tested in: Tasks 2, 3 (verdict only; completed in v4)
     - How: `TestCheck` with a tracked file inside an ignored folder, an untracked file that isn't ignored, a committed `vendor/`, no `git` on `PATH`, a broken `.git`, and `GIT_DIR` pointing elsewhere
-- [ ] R8: Each skipped folder is shown with its reason, such as a missing `.gitignore` entry
+- [x] R8: Each skipped folder is shown with its reason, such as a missing `.gitignore` entry
     - Tested in: Tasks 3, 6
     - How: one case per reason code, checking that the message names the entry to add
-- [ ] R9: Types marked “Skipped” outside Git are never deleted there; other types need marker, name and confirmation
+- [x] R9: Types marked “Skipped” outside Git are never deleted there; other types need marker, name and confirmation
     - Tested in: Task 3 (verdict only; completed in v4)
     - How: all 20 mappings outside Git, compared with the PRD's "Outside Git" column
-- [ ] P1: A matched folder that contains another Git repository is skipped, and the reason names it
+- [x] P1: A matched folder that contains another Git repository is skipped, and the reason names it
     - Tested in: Tasks 1, 3
     - How: `TestCheck` with a repository in `build/_deps/x`, a `vendor/` that is a repository, and a `.git` file
-- [ ] AC1: **Speed:** scanning 200 projects takes under 10 seconds on a laptop SSD. This is a starting target to confirm with a benchmark.
+- [x] AC1: **Speed:** scanning 200 projects takes under 10 seconds on a laptop SSD. This is a starting target to confirm with a benchmark.
     - Tested in: Task 8
     - How: `BenchmarkScan200`, with the machine and result recorded in this file
 
@@ -144,3 +144,14 @@ Each has a `_test.go` file next to it.
 2. **Confirm the repository's top folder** after an empty result, and **turn off `core.fsmonitor`**. Both close holes found while building task 2. Decided on 2026-12-24.
 3. **P1 covers bare repositories and `.git` in any letter case.** Build folders where a tool caches a bare clone are skipped as a result. Decided on 2026-12-24.
 4. **The saved scan includes its problems**, so that `list` doesn't look complete when `scan` couldn't read everything. Decided on 2026-12-24.
+
+## Benchmark results
+
+Measured on 2026-12-24 with an Apple M1 Pro (10 cores, 16 GB), macOS 15.6, Go 1.27.5, Git 2.39.0 and a warm file cache, while other work was running.
+
+| What | Result |
+| --- | --- |
+| `BenchmarkScan200/full`: 220 projects, 87,065 files, 24,750 folders, 290 matches | 2.3 to 3.1 s per scan, of which Git is about 1 s. AC1 is met |
+| A real workspace: about 270 repositories, 1.4 million files and folders | 54 s, of which 43 s is walking the tree |
+
+The walk uses one goroutine and reads each folder more than once: the matcher lists it, and `WalkDir` lists it again. The time depends on the number of files and folders outside the matched ones, not on the number of projects. A cold file cache, Linux and Windows were not measured.
