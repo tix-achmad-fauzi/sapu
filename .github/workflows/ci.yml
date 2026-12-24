@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Go ${{ matrix.go }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows on arm64 has no race detector, so it is only cross-built.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        # The oldest supported version, as in go.mod, and the newest.
+        go: ["1.26.0", stable]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+
+      - name: Build
+        run: go build ./...
+
+      # -v names every test, so the log shows what ran and what was skipped.
+      # "shell: bash" makes a failing test fail the pipe.
+      - name: Test
+        shell: bash
+        run: go test -race -count=1 -v ./... 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      # Link and permission tests skip themselves when the system refuses the
+      # setup, which would leave the job green without testing them.
+      - name: Check that the link and permission tests ran
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/test.log"
+          echo "Skipped tests:"
+          grep -e '--- SKIP' "$log" || echo "none"
+
+          # Windows has no permission bits, so only its links must work. The
+          # other systems have nothing to skip.
+          if [ "$RUNNER_OS" = Windows ]; then
+            forbidden='symbolic links are not available'
+          else
+            forbidden='--- SKIP'
+          fi
+
+          if grep -e "$forbidden" "$log"; then
+            echo "::error::tests that must run on $RUNNER_OS were skipped"
+            exit 1
+          fi
+
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+
+      # gofmt succeeds even when it lists files.
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::these files are not formatted with gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: go mod tidy
+        run: go mod tidy -diff
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  cross-build:
+    name: Cross-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+
+      - name: Build for every supported platform
+        run: |
+          for os in linux darwin windows; do
+            for arch in amd64 arm64; do
+              echo "$os/$arch"
+              GOOS="$os" GOARCH="$arch" go build ./...
+            done
+          done

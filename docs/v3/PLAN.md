@@ -74,7 +74,7 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
     - Skills: `golang-cli`, `golang-testing`
     - Verify: `go test -race ./...` passes; `BenchmarkScan200` still meets its target
 
-- [ ] Task 5: Tests for every change
+- [x] Task 5: Tests for every change
     - What: the three CI jobs and the privacy test. Fix nothing else here: a platform bug found by CI gets its own task.
     - Files: `.github/workflows/ci.yml`, `cmd/root_test.go`
     - Skills: `golang-continuous-integration`, `golang-lint`, `golang-security`
