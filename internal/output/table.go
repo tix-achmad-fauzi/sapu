@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -20,10 +21,12 @@ import (
 const nothingFound = "No build output or dependency folders found.\n"
 
 // Table writes the folders to w. Those that may be deleted are in two groups,
-// build output and dependencies, each with its total. The rest follow under
-// "SKIPPED" with their reason. Every group lists the largest first, then by
-// path, and is left out when empty. Ages are counted back from now. Paths below
-// home start with "~"; an empty home shortens nothing.
+// build output and dependencies, each with its total. Within a group, the
+// folders of one root project follow a row with their combined size, with paths
+// relative to the project; a project with one folder there takes one line. The
+// rest follow under "SKIPPED" with their reason. Every list has the largest
+// first, then by path, and a group is left out when empty. Ages are counted back
+// from now. Paths below home start with "~"; an empty home shortens nothing.
 func Table(w io.Writer, folders []scanner.Folder, home string, now time.Time) error {
 	table := tabwriter.NewWriter(w, 10, 0, 3, ' ', 0)
 
@@ -91,19 +94,79 @@ func renderGroup(heading string, rows []scanner.Folder, home string, now time.Ti
 
 	part.WriteString(heading + "\nTYPE\tSIZE\tLAST CHANGED\tPATH\n")
 
-	for _, row := range rows {
-		total += row.Size
-		part.WriteString(strings.Join([]string{
-			Escape(row.Types[0]),
-			formatSize(row.Size),
-			formatAge(row.LastChanged, now),
-			Escape(shorten(row.Path, home)),
-		}, "\t") + "\n")
+	for _, p := range byProject(rows) {
+		total += p.size
+
+		if len(p.folders) == 1 {
+			only := p.folders[0]
+			part.WriteString(renderRow(only, Escape(shorten(only.Path, home)), now))
+
+			continue
+		}
+
+		fmt.Fprintf(&part, "\t%s\t\t%s (%d folders)\n",
+			formatSize(p.size), Escape(shorten(p.path, home)), len(p.folders))
+
+		for _, folder := range p.folders {
+			part.WriteString(renderRow(folder, "  "+Escape(within(p.path, folder.Path, home)), now))
+		}
 	}
 
 	part.WriteString("TOTAL\t" + formatSize(total) + "\n")
 
 	return part.String()
+}
+
+// project is the folders of one root project in a group.
+type project struct {
+	path    string
+	size    int64
+	folders []scanner.Folder
+}
+
+// byProject gathers the folders of each project, keeping their order. The
+// projects come with the largest combined size first, then by path.
+func byProject(folders []scanner.Folder) []*project {
+	found := map[string]*project{}
+
+	for _, folder := range folders {
+		// Without a root project, the module is the project.
+		path := cmp.Or(folder.Project, folder.Module, folder.Path)
+
+		p, ok := found[path]
+		if !ok {
+			p = &project{path: path}
+			found[path] = p
+		}
+
+		p.size += folder.Size
+		p.folders = append(p.folders, folder)
+	}
+
+	return slices.SortedFunc(maps.Values(found), func(a, b *project) int {
+		return cmp.Or(cmp.Compare(b.size, a.size), strings.Compare(a.path, b.path))
+	})
+}
+
+// renderRow returns the row of one folder. The path is printed as given.
+func renderRow(folder scanner.Folder, path string, now time.Time) string {
+	return strings.Join([]string{
+		Escape(folder.Types[0]),
+		formatSize(folder.Size),
+		formatAge(folder.LastChanged, now),
+		path,
+	}, "\t") + "\n"
+}
+
+// within returns path relative to the project, or shortened as any other path if
+// it can't be made relative.
+func within(project, path, home string) string {
+	rel, err := filepath.Rel(project, path)
+	if err != nil {
+		return shorten(path, home)
+	}
+
+	return rel
 }
 
 // renderSkipped returns the folders that are kept and why, or "" without any.

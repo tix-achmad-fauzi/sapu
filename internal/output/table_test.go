@@ -54,6 +54,15 @@ func skipped(kind scanner.Kind, path, message string) scanner.Folder {
 	}
 }
 
+// in puts folders under a root project.
+func in(project string, folders ...scanner.Folder) []scanner.Folder {
+	for i := range folders {
+		folders[i].Project = project
+	}
+
+	return folders
+}
+
 func render(t *testing.T, folders []scanner.Folder, home string) string {
 	t.Helper()
 
@@ -76,14 +85,18 @@ func TestTable_example(t *testing.T) {
 		return filepath.Join(append([]string{"~", "projects"}, parts...)...)
 	}
 
-	got := render(t, []scanner.Folder{
+	folders := in(project("shop"),
 		folder(scanner.KindDependency, project("shop", "vendor"), 95_000_000, 70, "php"),
 		folder(scanner.KindBuild, project("shop", "public", "build"), 14_000_000, 65, "laravel"),
+		folder(scanner.KindDependency, project("shop", "node_modules"), 640_000_000, 61, "node"),
+	)
+	folders = append(folders,
 		skipped(scanner.KindBuild, project("legacy", "target"), "contains files Git does not ignore"),
 		folder(scanner.KindBuild, project("parser", "target"), 3_800_000_000, 247, "rust"),
-		folder(scanner.KindDependency, project("shop", "node_modules"), 640_000_000, 61, "node"),
 		folder(scanner.KindBuild, project("gateway", "build"), 1_100_000_000, 12, "gradle"),
-	}, home)
+	)
+
+	got := render(t, folders, home)
 
 	assert.Equal(t, strings.Join([]string{
 		buildHeading,
@@ -95,8 +108,9 @@ func TestTable_example(t *testing.T) {
 		"",
 		dependencyHeading,
 		columns,
-		"node      640 MB    2 months ago   " + short("shop", "node_modules"),
-		"php       95 MB     2 months ago   " + short("shop", "vendor"),
+		"          735 MB                   " + short("shop") + " (2 folders)",
+		"node      640 MB    2 months ago     node_modules",
+		"php       95 MB     2 months ago     vendor",
 		"TOTAL     735 MB",
 		"",
 		"SKIPPED",
@@ -203,6 +217,236 @@ func TestTable(t *testing.T) {
 			assert.Equal(t, strings.Join(tt.want, "\n")+"\n", got)
 		})
 	}
+}
+
+// projects is a folder below the projects folder in the home of the grouping
+// tests, and shortProjects is how the table writes it.
+func projects(parts ...string) string {
+	return abs(append([]string{"home", "ann", "projects"}, parts...)...)
+}
+
+func shortProjects(parts ...string) string {
+	return filepath.Join(append([]string{"~", "projects"}, parts...)...)
+}
+
+// inModule is the folder output of a module, shown under a root project.
+func inModule(root, module, output string, size int64, days int, typ string) scanner.Folder {
+	f := folder(scanner.KindBuild, filepath.Join(module, output), size, days, typ)
+	f.Module, f.Project = module, root
+
+	return f
+}
+
+// mavenOutput is a folder of a Maven module that changed 12 days ago.
+func mavenOutput(root, module, name string, size int64) scanner.Folder {
+	return inModule(root, module, name, size, 12, "maven")
+}
+
+type tableCase struct {
+	name    string
+	folders []scanner.Folder
+	want    []string
+}
+
+// testTables renders each case with the home of the grouping tests.
+func testTables(t *testing.T, tests []tableCase) {
+	t.Helper()
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := render(t, tt.folders, abs("home", "ann"))
+
+			assert.Equal(t, strings.Join(tt.want, "\n")+"\n", got)
+		})
+	}
+}
+
+// The shop/ tree of docs/PRD.md, laid out as in docs/v3/TECH.md.
+func TestTable_Grouped(t *testing.T) {
+	t.Parallel()
+
+	shop := projects("shop")
+
+	testTables(t, []tableCase{
+		{
+			name: "modules at any depth and of other stacks under their root",
+			folders: []scanner.Folder{
+				inModule(shop, projects("shop", "web"), "dist", 22_000_000, 5, "vite"),
+				inModule(shop, projects("shop", "payment", "payment-api"), "target", 60_000_000, 3, "maven"),
+				inModule(projects("parser"), projects("parser"), "target", 96_000_000, 247, "rust"),
+				inModule(shop, shop, "target", 210_000_000, 3, "maven"),
+				inModule(shop, projects("shop", "order-service"), "target", 120_000_000, 3, "maven"),
+			},
+			want: []string{
+				buildHeading,
+				columns,
+				"          412 MB                   " + shortProjects("shop") + " (4 folders)",
+				"maven     210 MB    3 days ago       target",
+				"maven     120 MB    3 days ago       " + filepath.Join("order-service", "target"),
+				"maven     60 MB     3 days ago       " + filepath.Join("payment", "payment-api", "target"),
+				"vite      22 MB     5 days ago       " + filepath.Join("web", "dist"),
+				"rust      96 MB     8 months ago   " + shortProjects("parser", "target"),
+				"TOTAL     508 MB",
+			},
+		},
+		{
+			name: "a project is placed by its combined size",
+			folders: []scanner.Folder{
+				mavenOutput(projects("big"), projects("big"), "target", 100),
+				mavenOutput(shop, shop, "target", 60),
+				mavenOutput(shop, projects("shop", "api"), "target", 50),
+			},
+			want: []string{
+				buildHeading,
+				columns,
+				"          110 B                    " + shortProjects("shop") + " (2 folders)",
+				"maven     60 B      12 days ago      target",
+				"maven     50 B      12 days ago      " + filepath.Join("api", "target"),
+				"maven     100 B     12 days ago    " + shortProjects("big", "target"),
+				"TOTAL     210 B",
+			},
+		},
+		{
+			name: "equal sizes are sorted by path, of projects and of the folders inside",
+			folders: []scanner.Folder{
+				mavenOutput(projects("b"), projects("b"), "target", 0),
+				mavenOutput(projects("a"), projects("a", "y"), "target", 0),
+				mavenOutput(projects("c"), projects("c"), "target", 0),
+				mavenOutput(projects("a"), projects("a", "x"), "target", 0),
+				mavenOutput(projects("c"), projects("c", "z"), "target", 0),
+			},
+			want: []string{
+				buildHeading,
+				columns,
+				"          0 B                      " + shortProjects("a") + " (2 folders)",
+				"maven     " + cells + "  " + filepath.Join("x", "target"),
+				"maven     " + cells + "  " + filepath.Join("y", "target"),
+				"maven     " + cells + shortProjects("b", "target"),
+				"          0 B                      " + shortProjects("c") + " (2 folders)",
+				"maven     " + cells + "  target",
+				"maven     " + cells + "  " + filepath.Join("z", "target"),
+				"TOTAL     0 B",
+			},
+		},
+		{
+			name: "each kind has its own combined size, and several types count once",
+			folders: in(shop,
+				folder(scanner.KindDependency, projects("shop", "vendor"), 7, 12, "php", "go"),
+				folder(scanner.KindBuild, projects("shop", "target"), 1, 12, "maven", "rust"),
+				folder(scanner.KindDependency, projects("shop", "web", "node_modules"), 5, 12, "node"),
+				folder(scanner.KindBuild, projects("shop", "web", "dist"), 2, 12, "vite"),
+			),
+			want: []string{
+				buildHeading,
+				columns,
+				"          3 B                      " + shortProjects("shop") + " (2 folders)",
+				"vite      2 B       12 days ago      " + filepath.Join("web", "dist"),
+				"maven     1 B       12 days ago      target",
+				"TOTAL     3 B",
+				"",
+				dependencyHeading,
+				columns,
+				"          12 B                     " + shortProjects("shop") + " (2 folders)",
+				"php       7 B       12 days ago      vendor",
+				"node      5 B       12 days ago      " + filepath.Join("web", "node_modules"),
+				"TOTAL     12 B",
+			},
+		},
+		{
+			name: "without a root, the project is the module",
+			folders: []scanner.Folder{
+				mavenOutput("", projects("app"), "bin", 4),
+				mavenOutput(projects("app"), projects("app"), "obj", 3),
+				mavenOutput("", projects("app", "tool"), "bin", 2),
+				mavenOutput("", projects("other"), "bin", 1),
+			},
+			want: []string{
+				buildHeading,
+				columns,
+				"          7 B                      " + shortProjects("app") + " (2 folders)",
+				"maven     4 B       12 days ago      bin",
+				"maven     3 B       12 days ago      obj",
+				"maven     2 B       12 days ago    " + shortProjects("app", "tool", "bin"),
+				"maven     1 B       12 days ago    " + shortProjects("other", "bin"),
+				"TOTAL     10 B",
+			},
+		},
+	})
+}
+
+// What is printed for the paths of grouped and skipped folders.
+func TestTable_groupedPaths(t *testing.T) {
+	t.Parallel()
+
+	shop := projects("shop")
+
+	testTables(t, []tableCase{
+		{
+			name: "skipped folders keep their full path and are not counted",
+			folders: append(in(shop,
+				skipped(scanner.KindBuild, projects("shop", "a", "target"), "not ignored"),
+				skipped(scanner.KindBuild, projects("shop", "b", "target"), "not ignored"),
+				build(projects("shop", "c", "target"), "maven"),
+				dependency(projects("shop", "vendor"), "php"),
+				dependency(projects("shop", "web", "node_modules"), "node"),
+			), in(projects("parser"),
+				build(projects("parser", "target"), "rust"),
+				skipped(scanner.KindBuild, projects("parser", "x", "target"), "not ignored"),
+			)...),
+			want: []string{
+				buildHeading,
+				columns,
+				"rust      " + cells + shortProjects("parser", "target"),
+				"maven     " + cells + shortProjects("shop", "c", "target"),
+				"TOTAL     0 B",
+				"",
+				dependencyHeading,
+				columns,
+				"          0 B                      " + shortProjects("shop") + " (2 folders)",
+				"php       " + cells + "  vendor",
+				"node      " + cells + "  " + filepath.Join("web", "node_modules"),
+				"TOTAL     0 B",
+				"",
+				"SKIPPED",
+				shortProjects("parser", "x", "target") + "   not ignored",
+				shortProjects("shop", "a", "target") + "     not ignored",
+				shortProjects("shop", "b", "target") + "     not ignored",
+			},
+		},
+		{
+			name: "folders that can't be made relative to their project keep their full path",
+			// A relative project has no path to an absolute folder.
+			folders: in("shop",
+				build(abs("srv", "a"), "maven"),
+				build(projects("b"), "vite"),
+			),
+			want: []string{
+				buildHeading,
+				columns,
+				"          0 B                      shop (2 folders)",
+				"vite      " + cells + "  " + shortProjects("b"),
+				"maven     " + cells + "  " + abs("srv", "a"),
+				"TOTAL     0 B",
+			},
+		},
+		{
+			name: "control characters in a project and below it are escaped",
+			folders: in(projects("a\x1b]0;\nb"),
+				build(projects("a\x1b]0;\nb", "c\td", "target"), "maven"),
+				build(projects("a\x1b]0;\nb", "target"), "maven"),
+			),
+			want: []string{
+				buildHeading,
+				columns,
+				"          0 B                      " + shortProjects(`a\x1b]0;\nb`) + " (2 folders)",
+				"maven     " + cells + "  " + filepath.Join(`c\td`, "target"),
+				"maven     " + cells + "  target",
+				"TOTAL     0 B",
+			},
+		},
+	})
 }
 
 func TestTable_keepsCallersOrder(t *testing.T) {
@@ -325,11 +569,13 @@ func (w *failingWriter) Write(p []byte) (int, error) {
 func TestTable_writeErrors(t *testing.T) {
 	t.Parallel()
 
-	folders := []scanner.Folder{
-		build(abs("target"), "maven"),
+	folders := append(in(abs("shop"),
+		build(abs("shop", "target"), "maven"),
+		build(abs("shop", "web", "dist"), "vite"),
+	),
 		dependency(abs("vendor"), "php"),
 		skipped(scanner.KindBuild, abs("build"), "not ignored"),
-	}
+	)
 	counter := &failingWriter{left: 1000}
 	require.NoError(t, output.Table(counter, folders, "", now))
 

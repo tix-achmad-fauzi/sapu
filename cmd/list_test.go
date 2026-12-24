@@ -299,6 +299,41 @@ func TestExecute_list(t *testing.T) {
 	})
 }
 
+// The saved scan keeps each folder's project, so list groups them as scan did.
+func TestExecute_listGroupsModules(t *testing.T) {
+	cache := useCache(t)
+	root := shopTree(t)
+	require.Equal(t, 0, execute(t.Context(), "scan", root).code)
+
+	saved, err := store.Load(cache)
+	require.NoError(t, err)
+	require.NoError(t, os.RemoveAll(root))
+
+	t.Run("every type", func(t *testing.T) {
+		got := execute(t.Context(), "list")
+
+		require.Equal(t, 0, got.code, got.stderr)
+		assert.Equal(t, header(saved)+"\n"+shopTable(root), got.stdout)
+	})
+
+	// The combined size and count are of the folders shown.
+	t.Run("one type", func(t *testing.T) {
+		got := execute(t.Context(), "list", "--type", "maven")
+
+		require.Equal(t, 0, got.code, got.stderr)
+		assert.Contains(t, got.stdout, "          390 B                    "+filepath.Join(root, "shop")+" (3 folders)\n")
+		assert.Contains(t, got.stdout, "TOTAL     390 B\n")
+	})
+
+	t.Run("one folder of a project takes one line", func(t *testing.T) {
+		got := execute(t.Context(), "list", "--type", "vite")
+
+		require.Equal(t, 0, got.code, got.stderr)
+		assert.Equal(t, []string{"vite " + filepath.Join(root, "shop", "web", "dist")}, rows(got.stdout))
+		assert.NotContains(t, got.stdout, "folders)")
+	})
+}
+
 // fullAfterOneWrite accepts one write and then fails.
 type fullAfterOneWrite struct{ written bool }
 

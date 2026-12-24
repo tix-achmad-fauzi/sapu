@@ -68,7 +68,7 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
     - Skills: `golang-security`, `golang-testing`
     - Verify: `go test -race -run Gradle ./internal/scanner/...` passes
 
-- [ ] Task 4: Group the table
+- [x] Task 4: Group the table
     - What: project rows with combined size and folder count; single folders stay on one line.
     - Files: `internal/output/table.go`, `internal/output/table_test.go`, `cmd/scan_test.go`, `cmd/list_test.go`
     - Skills: `golang-cli`, `golang-testing`

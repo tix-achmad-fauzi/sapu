@@ -107,6 +107,68 @@ func mixedTree(t *testing.T) string {
 	)
 }
 
+// shopTree is the shop/ project of docs/PRD.md, with a payment module that
+// declares modules itself, next to a project of its own. The folders hold as many
+// bytes as docs/v3/TECH.md gives them megabytes.
+func shopTree(t *testing.T) string {
+	t.Helper()
+
+	root := tree(t,
+		"shop/order-service/pom.xml", "shop/payment/payment-api/pom.xml",
+		"shop/web/vite.config.ts", "shop/web/package.json",
+		"parser/Cargo.toml",
+	)
+
+	// Only these two declare modules.
+	for _, name := range []string{"shop/pom.xml", "shop/payment/pom.xml"} {
+		write(t, root, name, []byte("<project><modules></modules></project>"))
+	}
+
+	for name, size := range map[string]int{
+		"shop/target/a.jar":                      210,
+		"shop/order-service/target/a.jar":        120,
+		"shop/payment/payment-api/target/a.jar":  60,
+		"shop/web/dist/app.js":                   22,
+		"shop/web/node_modules/vite/package.txt": 5,
+		"parser/target/parser":                   96,
+	} {
+		write(t, root, name, make([]byte, size))
+	}
+
+	return root
+}
+
+func write(t *testing.T, root, name string, data []byte) {
+	t.Helper()
+
+	path := filepath.Join(root, filepath.FromSlash(name))
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o750))
+	require.NoError(t, os.WriteFile(path, data, 0o600))
+}
+
+// shopTable is the table of shopTree at root, scanned within the last minute.
+func shopTable(root string) string {
+	at := func(name string) string { return filepath.Join(root, filepath.FromSlash(name)) }
+	below := filepath.FromSlash
+
+	return strings.Join([]string{
+		"BUILD OUTPUT",
+		"TYPE      SIZE      LAST CHANGED   PATH",
+		"          412 B                    " + at("shop") + " (4 folders)",
+		"maven     210 B     just now         target",
+		"maven     120 B     just now         " + below("order-service/target"),
+		"maven     60 B      just now         " + below("payment/payment-api/target"),
+		"vite      22 B      just now         " + below("web/dist"),
+		"rust      96 B      just now       " + at("parser/target"),
+		"TOTAL     508 B",
+		"",
+		"DEPENDENCIES (kept unless you choose to delete them)",
+		"TYPE      SIZE      LAST CHANGED   PATH",
+		"node      5 B       just now       " + at("shop/web/node_modules"),
+		"TOTAL     5 B",
+	}, "\n") + "\n"
+}
+
 type run struct {
 	code           int
 	stdout, stderr string
@@ -181,6 +243,34 @@ func TestExecute_scan(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Modules are shown under their root project, whatever their depth and stack.
+func TestExecute_scanGroupsModules(t *testing.T) {
+	t.Parallel()
+
+	root := shopTree(t)
+
+	got := execute(t.Context(), "scan", root)
+
+	require.Equal(t, 0, got.code, got.stderr)
+	assert.Empty(t, got.stderr)
+	assert.Equal(t, shopTable(root), got.stdout)
+}
+
+// The search starts at the given path, so a root above it groups nothing.
+func TestExecute_scanInsideAProject(t *testing.T) {
+	t.Parallel()
+
+	root := shopTree(t)
+
+	got := execute(t.Context(), "scan", filepath.Join(root, "shop", "web"))
+
+	require.Equal(t, 0, got.code, got.stderr)
+	assert.Equal(t, []string{
+		"vite " + filepath.Join(root, "shop", "web", "dist"),
+		"node " + filepath.Join(root, "shop", "web", "node_modules"),
+	}, rows(got.stdout))
 }
 
 // A folder of several types is listed when any of them is selected, and stays as
