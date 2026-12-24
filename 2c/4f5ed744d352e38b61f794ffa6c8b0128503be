@@ -1,0 +1,19 @@
+docs/v5/PLAN.md
+  s_454937c55e3267::t_d992088a596fa0 112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "2c4f5ed744d352e38b61f794ffa6c8b0128503be",
+  "prompts": {},
+  "sessions": {
+    "s_454937c55e3267": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "373d1e67-35e6-4ec8-bb17-13ea0f79e299",
+        "model": "unknown"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
