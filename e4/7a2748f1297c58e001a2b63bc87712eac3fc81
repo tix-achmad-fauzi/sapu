@@ -1,0 +1,55 @@
+internal/mapping/names.go
+  s_608da6279e629e::t_75b3193c639c02 1-31
+internal/scanner/filter.go
+  s_608da6279e629e::t_75b3193c639c02 1-19
+internal/mapping/names_test.go
+  s_999d537d3cb70d::t_be2cb68770740b 1-47
+internal/scanner/filter_test.go
+  s_999d537d3cb70d::t_be2cb68770740b 1-52
+main.go
+  s_608da6279e629e::t_7799591ea21e4c 14-17
+cmd/scan.go
+  s_608da6279e629e::t_eccb501a83b128 1-47,49-57,59-100
+  s_608da6279e629e::t_75b3193c639c02 48,58
+cmd/root_test.go
+  s_608da6279e629e::t_eccb501a83b128 28-29
+cmd/root.go
+  s_608da6279e629e::t_eccb501a83b128 6,10-11,18-20,23-26,36-45,53,63-65
+cmd/scan_test.go
+  s_608da6279e629e::t_eccb501a83b128 1-131,137-197,215-360
+  s_608da6279e629e::t_7799591ea21e4c 132-136,198-214
+docs/v1/PLAN.md
+  s_6a29aed25c9050::t_b4f7f594ccfa9d 3,85,107,110,113,116,119,122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "e47a2748f1297c58e001a2b63bc87712eac3fc81",
+  "prompts": {},
+  "sessions": {
+    "s_608da6279e629e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e50041b6-fe88-4f12-bd70-50c60ac060fd",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_6a29aed25c9050": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b5dacb0f-2edc-4513-ab68-d93e53d9f7ff",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_999d537d3cb70d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b65c204-edc0-4077-892f-29fc7c7c06f4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
