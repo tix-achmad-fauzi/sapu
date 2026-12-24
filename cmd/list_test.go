@@ -430,11 +430,11 @@ func TestExecute_listEscapesTheSavedScan(t *testing.T) {
 		Types:     []string{hostile},
 		Folders: []scanner.Folder{
 			{
-				Path: path, Module: path, Types: []string{hostile},
+				Path: path, Module: path, Project: path, Evidence: path, Types: []string{hostile},
 				Kind: scanner.KindBuild, Status: scanner.StatusEligible,
 			},
 			{
-				Path: path, Module: path, Types: []string{hostile},
+				Path: path, Module: path, Project: path, Evidence: path, Types: []string{hostile},
 				Kind: scanner.KindBuild, Status: scanner.StatusSkipped,
 				Reason: scanner.Reason{Code: scanner.ReasonGitFailed, Message: hostile},
 			},

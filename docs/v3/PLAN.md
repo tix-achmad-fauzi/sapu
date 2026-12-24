@@ -56,7 +56,7 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
     - Skills: `golang-security`, `golang-safety`, `golang-testing`
     - Verify: `go test -race -run TestIsRoot ./internal/scanner/...` passes, with positive, negative and damaged files for each stack
 
-- [ ] Task 2: Give each folder its project
+- [x] Task 2: Give each folder its project
     - What: find the topmost root during the walk and set `Project` and `Evidence`. Save both. Update the root rule and delivery order in the source PRD.
     - Files: `internal/scanner/project.go`, `project_test.go`, `match.go`, `match_test.go`, `scan.go`, `scan_test.go` (same folder), `internal/store/store.go`, `internal/store/store_test.go`, `docs/PRD.md`
     - Skills: `golang-structs-interfaces`, `golang-testing`
@@ -122,4 +122,4 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
 
 ## Decisions
 
-1. **The grouped layout in TECH.md is approved.** Decided on 2026-12-24.
+1. **The grouped layout in TECH.md is approved.** A single module with several folders in a group gets a project line too. Decided on 2026-12-24.

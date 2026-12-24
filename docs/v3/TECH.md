@@ -71,6 +71,7 @@ vite      22 MB     5 days ago       web/dist
 rust      96 MB     8 months ago   ~/projects/parser/target
 ```
 
+- A project with two or more folders in a group gets a project line, even when they all belong to one module. The PRD's example was changed to match.
 - A project with one folder stays on one line, as in the PRD's scan example. The PRD doesn't show a grouped table, so this layout is **decided here**.
 - Build output and dependencies remain separate groups, so a project can appear in both. Each has its own combined size.
 - Skipped folders keep their full path, because the reason matters more than the grouping.

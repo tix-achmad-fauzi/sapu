@@ -2,6 +2,7 @@
 package scanner
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io/fs"
@@ -85,12 +86,15 @@ type Folder struct {
 	Path string
 	// Module is the absolute path of the folder holding the marker.
 	Module string
-	// Project is the absolute path of the root project, for display only. It
-	// never decides what may be deleted.
+	// Project is the absolute path of the root project: the topmost folder, from
+	// the scanned one down to Module, that declares a multi-module build, or
+	// Module without one. It is for display only and never decides what may be
+	// deleted.
 	Project string
 	// Evidence is the absolute path of the file that proved the type. It is
-	// normally the marker; for a Gradle module without a build file it is the
-	// settings file in a parent folder.
+	// normally the marker in Module, of the first of Types that Module matches;
+	// for a Gradle module without a build file it is the settings file in a
+	// parent folder.
 	Evidence string
 	// Types lists every matching type, in mapping order.
 	Types []string
@@ -121,6 +125,8 @@ type matcher struct {
 	problems map[string]error
 	// listed holds the listings of the folders that the walk has yet to pass.
 	listed map[string][]fs.DirEntry
+	// roots holds the root project of each folder that has one.
+	roots map[string]string
 }
 
 // candidate is a matched folder whose types are not named yet.
@@ -136,22 +142,25 @@ func newMatcher(mappings []mapping.Mapping) *matcher {
 		found:    map[string]*candidate{},
 		problems: map[string]error{},
 		listed:   map[string][]fs.DirEntry{},
+		roots:    map[string]string{},
 	}
 }
 
 // matchDir records the folders that the mappings find for the module at dir. A
-// folder must be matched before the modules below it, so that the nearest one
-// is recorded as its module.
+// folder must be matched before the folders below it, so that the nearest one
+// is recorded as its module and the topmost root as its project.
 func (m *matcher) matchDir(dir string) {
 	entries := m.read(dir)
+	m.group(dir, entries)
 
 	for index, mp := range m.mappings {
-		if !hasMarker(entries, mp.Markers) {
+		marker := findMarker(entries, mp.Markers)
+		if marker == "" {
 			continue
 		}
 
-		m.add(dir, index, mp.Outputs, KindBuild)
-		m.add(dir, index, mp.Dependencies, KindDependency)
+		m.add(dir, marker, index, mp.Outputs, KindBuild)
+		m.add(dir, marker, index, mp.Dependencies, KindDependency)
 	}
 }
 
@@ -212,11 +221,12 @@ func (m *matcher) keep(dir string, entries []fs.DirEntry, err error) {
 	m.listed[dir] = entries
 }
 
-// add records the folders of module that the mapping entries name.
-func (m *matcher) add(module string, index int, entries []string, kind Kind) {
+// add records the folders that the mapping entries name, of the module proved by
+// the file marker.
+func (m *matcher) add(module, marker string, index int, entries []string, kind Kind) {
 	for _, entry := range entries {
 		for _, dir := range m.folders(module, strings.Split(entry, "/")) {
-			m.record(module, dir, index, kind)
+			m.record(module, marker, dir, index, kind)
 		}
 	}
 }
@@ -245,15 +255,20 @@ func (m *matcher) folders(base string, segments []string) []string {
 }
 
 // record adds a match. Where types disagree about a folder, the more cautious
-// answer wins, and the module is the one given last.
-func (m *matcher) record(module, dir string, index int, kind Kind) {
+// answer wins. The module is the one given last, and the evidence the marker
+// given first for that module.
+func (m *matcher) record(module, marker, dir string, index int, kind Kind) {
 	match, ok := m.found[dir]
 	if !ok {
 		match = &candidate{folder: Folder{Path: dir, Kind: kind}}
 		m.found[dir] = match
 	}
 
-	match.folder.Module = module
+	if match.folder.Module != module {
+		match.folder.Module = module
+		match.folder.Project = cmp.Or(m.roots[module], module)
+		match.folder.Evidence = filepath.Join(module, marker)
+	}
 
 	if at, ok := slices.BinarySearch(match.types, index); !ok {
 		match.types = slices.Insert(match.types, at, index)
@@ -266,13 +281,19 @@ func (m *matcher) record(module, dir string, index int, kind Kind) {
 	match.folder.RequiresGit = match.folder.RequiresGit || m.mappings[index].RequireGit
 }
 
-// hasMarker reports whether a regular file in entries matches one of markers.
-func hasMarker(entries []fs.DirEntry, markers []string) bool {
-	return slices.ContainsFunc(entries, func(entry fs.DirEntry) bool {
+// findMarker returns the name of the first regular file in entries that matches
+// one of markers, or "" without one. A folder's listing is sorted by name.
+func findMarker(entries []fs.DirEntry, markers []string) string {
+	at := slices.IndexFunc(entries, func(entry fs.DirEntry) bool {
 		return entry.Type().IsRegular() && slices.ContainsFunc(markers, func(marker string) bool {
 			return matches(marker, entry.Name())
 		})
 	})
+	if at < 0 {
+		return ""
+	}
+
+	return entries[at].Name()
 }
 
 // matches reports whether name fits pattern. A bad pattern fits nothing;

@@ -1,12 +1,14 @@
 package scanner
 
 import (
+	"encoding/binary"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,6 +34,16 @@ func listed(t *testing.T, dir string) bool {
 	return isRoot(dir, entries)
 }
 
+// utf16LE writes content in little-endian UTF-16, without a byte order mark.
+func utf16LE(content string) string {
+	var data []byte
+	for _, unit := range utf16.Encode([]rune(content)) {
+		data = binary.LittleEndian.AppendUint16(data, unit)
+	}
+
+	return string(data)
+}
+
 const (
 	aggregator     = `<project><modules><module>core</module></modules></project>`
 	cargoWorkspace = "[workspace]\nmembers = [\"core\"]\n"
@@ -43,15 +55,35 @@ func sized(size int, head, tail string) string {
 	return head + strings.Repeat("x", size-len(head)-len(tail)) + tail
 }
 
-func TestIsRoot(t *testing.T) {
+// buildFile is one file in an otherwise empty folder, and whether it declares a
+// multi-module build.
+type buildFile struct {
+	name    string
+	file    string
+	content string
+	want    bool
+}
+
+// testBuildFiles runs each case against isRoot.
+func testBuildFiles(t *testing.T, tests []buildFile) {
+	t.Helper()
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			writeFile(t, root, tt.file, tt.content)
+
+			assert.Equal(t, tt.want, listed(t, root))
+		})
+	}
+}
+
+func TestIsRoot_maven(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name    string
-		file    string
-		content string
-		want    bool
-	}{
+	testBuildFiles(t, []buildFile{
 		{name: "maven modules", file: "pom.xml", content: aggregator, want: true},
 		{name: "maven subprojects", file: "pom.xml", content: `<project><subprojects><subproject>a</subproject></subprojects></project>`, want: true},
 		{name: "maven empty modules", file: "pom.xml", content: `<project><modules/></project>`, want: true},
@@ -85,7 +117,57 @@ func TestIsRoot(t *testing.T) {
 		{name: "maven cut short", file: "pom.xml", content: `<project><modules><module>core</module></modules>`},
 		{name: "maven not XML", file: "pom.xml", content: "modules"},
 		{name: "maven empty file", file: "pom.xml"},
+		{
+			name:    "maven in ISO-8859-1",
+			file:    "pom.xml",
+			content: "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><project><name>Caf\xe9</name><modules/></project>",
+			want:    true,
+		},
+		{
+			name:    "maven in windows-1252",
+			file:    "pom.xml",
+			content: "<?xml version=\"1.0\" encoding=\"windows-1252\"?><project><name>\x93Shop\x94</name><modules/></project>",
+			want:    true,
+		},
+		{
+			name:    "maven single module in ISO-8859-1",
+			file:    "pom.xml",
+			content: "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><project><name>Caf\xe9</name></project>",
+		},
+		{
+			name:    "maven in ISO-8859-1 cut short",
+			file:    "pom.xml",
+			content: "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><project><modules><name>Caf\xe9</name>",
+		},
+		{
+			// UTF-16, little endian, with its byte order mark.
+			name:    "maven in UTF-16",
+			file:    "pom.xml",
+			content: "\xff\xfe" + utf16LE(`<?xml version="1.0" encoding="UTF-16"?><project><name>Café</name><modules/></project>`),
+		},
+		{
+			name:    "maven with a byte that is not UTF-8",
+			file:    "pom.xml",
+			content: "<project><name>Caf\xe9</name><modules/></project>",
+		},
+		{
+			name:    "as large as allowed",
+			file:    "pom.xml",
+			content: sized(maxBuildFile, "<project><modules/><!--", "--></project>"),
+			want:    true,
+		},
+		{
+			name:    "too large",
+			file:    "pom.xml",
+			content: sized(maxBuildFile+1, "<project><modules/><!--", "--></project>"),
+		},
+	})
+}
 
+func TestIsRoot(t *testing.T) {
+	t.Parallel()
+
+	testBuildFiles(t, []buildFile{
 		{name: "gradle settings", file: "settings.gradle", want: true},
 		{name: "gradle Kotlin settings", file: "settings.gradle.kts", want: true},
 		{name: "gradle settings are not parsed", file: "settings.gradle", content: "\x00{", want: true},
@@ -123,30 +205,7 @@ func TestIsRoot(t *testing.T) {
 
 		{name: "file name case differs", file: "Pom.xml", content: aggregator},
 		{name: "other file with the content", file: "parent.xml", content: aggregator},
-
-		{
-			name:    "as large as allowed",
-			file:    "pom.xml",
-			content: sized(maxBuildFile, "<project><modules/><!--", "--></project>"),
-			want:    true,
-		},
-		{
-			name:    "too large",
-			file:    "pom.xml",
-			content: sized(maxBuildFile+1, "<project><modules/><!--", "--></project>"),
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			root := t.TempDir()
-			writeFile(t, root, tt.file, tt.content)
-
-			assert.Equal(t, tt.want, listed(t, root))
-		})
-	}
+	})
 }
 
 // rootCases is one file of each kind that declares a multi-module build.

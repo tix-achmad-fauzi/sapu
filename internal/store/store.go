@@ -19,7 +19,7 @@ const (
 	folderName = "sapu"
 	fileName   = "last-scan.json"
 	// formatVersion changes when an older sapu could no longer read the file.
-	formatVersion = 1
+	formatVersion = 2
 
 	kindBuild      = "build"
 	kindDependency = "dependency"
@@ -62,6 +62,8 @@ type savedScan struct {
 type savedFolder struct {
 	Path        string         `json:"path"`
 	Module      string         `json:"module"`
+	Project     string         `json:"project"`
+	Evidence    string         `json:"evidence"`
 	Types       []string       `json:"types"`
 	Kind        string         `json:"kind"`
 	RequiresGit bool           `json:"requires_git"`
@@ -263,6 +265,10 @@ func (f savedFolder) check() error {
 	switch {
 	case f.Path == "":
 		return errors.New("no path")
+	case f.Project == "":
+		return errors.New("no project")
+	case f.Evidence == "":
+		return errors.New("no evidence")
 	case len(f.Types) == 0:
 		return errors.New("no type")
 	case f.Kind != kindBuild && f.Kind != kindDependency:
@@ -280,6 +286,8 @@ func toSaved(f scanner.Folder) savedFolder {
 	saved := savedFolder{
 		Path:        f.Path,
 		Module:      f.Module,
+		Project:     f.Project,
+		Evidence:    f.Evidence,
 		Types:       f.Types,
 		RequiresGit: f.RequiresGit,
 		Size:        f.Size,
@@ -307,6 +315,8 @@ func (f savedFolder) folder() scanner.Folder {
 	folder := scanner.Folder{
 		Path:        f.Path,
 		Module:      f.Module,
+		Project:     f.Project,
+		Evidence:    f.Evidence,
 		Types:       f.Types,
 		Kind:        scanner.KindBuild,
 		RequiresGit: f.RequiresGit,

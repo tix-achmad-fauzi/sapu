@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"unicode/utf8"
 )
 
 // maxBuildFile is the largest build file that is read. A larger one declares
@@ -44,12 +45,33 @@ var workspaceTable = regexp.MustCompile(`(?m)^[ \t]*\[[ \t]*workspace[ \t]*(\.|\
 // accept it, so it is not a fault in the file.
 var byteOrderMark = []byte("\ufeff")
 
+// group finds the root project of the folder at dir, listed as entries, and
+// hands it down to the folders in it. A folder is grouped before those below it,
+// so the first root found is the topmost, and nothing below it is read.
+func (m *matcher) group(dir string, entries []fs.DirEntry) {
+	root := m.roots[dir]
+	if root == "" {
+		if !isRoot(dir, entries) {
+			return
+		}
+
+		root = dir
+		m.roots[dir] = root
+	}
+
+	for _, entry := range entries {
+		if entry.IsDir() {
+			m.roots[filepath.Join(dir, entry.Name())] = root
+		}
+	}
+}
+
 // isRoot reports whether the folder at dir, listed as entries, declares a
 // multi-module build. Only regular files count, so links are not followed. A
 // file that can't be read or parsed, or is larger than maxBuildFile, declares
 // nothing.
 func isRoot(dir string, entries []fs.DirEntry) bool {
-	if hasMarker(entries, rootFiles) {
+	if findMarker(entries, rootFiles) != "" {
 		return true
 	}
 
@@ -105,13 +127,36 @@ func declaresModules(data []byte) bool {
 		Profiles []modules `xml:"profiles>profile"`
 	}
 
-	if err := xml.Unmarshal(data, &pom); err != nil {
+	// As xml.Unmarshal does, but also reading a file in an older encoding.
+	decoder := xml.NewDecoder(bytes.NewReader(data))
+	decoder.CharsetReader = func(_ string, input io.Reader) (io.Reader, error) {
+		return asciiOnly{from: input}, nil
+	}
+
+	if err := decoder.Decode(&pom); err != nil {
 		return false
 	}
 
 	return slices.ContainsFunc(append(pom.Profiles, pom.modules), func(m modules) bool {
 		return m.Modules != nil || m.Subprojects != nil
 	})
+}
+
+// asciiOnly reads a file written in an encoding other than UTF-8, such as
+// ISO-8859-1 or windows-1252, with each byte above ASCII replaced. Element names,
+// which are all that is read, are ASCII.
+type asciiOnly struct{ from io.Reader }
+
+func (a asciiOnly) Read(p []byte) (int, error) {
+	n, err := a.from.Read(p)
+
+	for i, b := range p[:n] {
+		if b >= utf8.RuneSelf {
+			p[i] = '?'
+		}
+	}
+
+	return n, err
 }
 
 // declaresCargoWorkspace reports whether a Cargo.toml has a workspace table. It

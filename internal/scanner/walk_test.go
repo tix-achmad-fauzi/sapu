@@ -81,8 +81,10 @@ func TestWalk_matchesOneLister(t *testing.T) {
 
 	// The result that the others are compared with is right in itself.
 	nearest := folder(filepath.Join(root, "copy-03", "a", "b"), "out", KindBuild, "far", "mid", "near")
-	assert.Contains(t, folders, nearest)
-	assert.Contains(t, folders, folder(filepath.Join(root, "copy-03", "site"), "public", KindBuild, "site"))
+	assert.Contains(t, folders, proven("near.txt", nearest))
+
+	site := folder(filepath.Join(root, "copy-03", "site"), "public", KindBuild, "site")
+	assert.Contains(t, folders, proven("site.txt", site))
 
 	for _, found := range folders {
 		assert.NotContains(t, found.Path, "linked")

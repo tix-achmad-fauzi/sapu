@@ -26,6 +26,8 @@ func sample() Scan {
 			{
 				Path:        "/home/me/projects/parser/target",
 				Module:      "/home/me/projects/parser",
+				Project:     "/home/me/projects",
+				Evidence:    "/home/me/projects/parser/Cargo.toml",
 				Types:       []string{"rust"},
 				Kind:        scanner.KindBuild,
 				Size:        3_800_000_000,
@@ -35,6 +37,8 @@ func sample() Scan {
 			{
 				Path:        "/home/me/projects/web/node_modules",
 				Module:      "/home/me/projects/web",
+				Project:     "/home/me/projects/web",
+				Evidence:    "/home/me/projects/web/package.json",
 				Types:       []string{"node"},
 				Kind:        scanner.KindDependency,
 				RequiresGit: true,
@@ -47,7 +51,7 @@ func sample() Scan {
 }
 
 const sampleJSON = `{
-  "version": 1,
+  "version": 2,
   "scanned_at": "2026-12-24T10:00:00Z",
   "root": "/home/me/projects",
   "types": ["rust", "node"],
@@ -55,6 +59,8 @@ const sampleJSON = `{
     {
       "path": "/home/me/projects/parser/target",
       "module": "/home/me/projects/parser",
+      "project": "/home/me/projects",
+      "evidence": "/home/me/projects/parser/Cargo.toml",
       "types": ["rust"],
       "kind": "build",
       "requires_git": false,
@@ -66,6 +72,8 @@ const sampleJSON = `{
     {
       "path": "/home/me/projects/web/node_modules",
       "module": "/home/me/projects/web",
+      "project": "/home/me/projects/web",
+      "evidence": "/home/me/projects/web/package.json",
       "types": ["node"],
       "kind": "dependency",
       "requires_git": true,
@@ -131,7 +139,7 @@ func TestSave(t *testing.T) {
 		data, err := os.ReadFile(savedFile(cacheDir))
 		require.NoError(t, err)
 		assert.JSONEq(t,
-			`{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "types": [], "folders": [], "problems": []}`,
+			`{"version": 2, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "types": [], "folders": [], "problems": []}`,
 			string(data))
 	})
 
@@ -192,6 +200,8 @@ func TestSave_refused(t *testing.T) {
 		{name: "no root", scan: change(func(s *Scan) { s.Root = "" }), want: "the scanned folder is missing"},
 		{name: "no time", scan: change(func(s *Scan) { s.ScannedAt = time.Time{} }), want: "the time of the scan is missing"},
 		{name: "no path", scan: change(func(s *Scan) { s.Folders[0].Path = "" }), want: "no path"},
+		{name: "no project", scan: change(func(s *Scan) { s.Folders[0].Project = "" }), want: "no project"},
+		{name: "no evidence", scan: change(func(s *Scan) { s.Folders[0].Evidence = "" }), want: "no evidence"},
 		{name: "no type", scan: change(func(s *Scan) { s.Folders[0].Types = nil }), want: "no type"},
 		{name: "no kind", scan: change(func(s *Scan) { s.Folders[0].Kind = 0 }), want: `unknown kind ""`},
 		{name: "no verdict", scan: change(func(s *Scan) { s.Folders[0].Status = "" }), want: "does not fit its reason"},
@@ -292,7 +302,7 @@ func TestLoad(t *testing.T) {
 
 		cacheDir := t.TempDir()
 		write(t, cacheDir,
-			`{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "types": [], "folders": [], "problems": []}`)
+			`{"version": 2, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "types": [], "folders": [], "problems": []}`)
 
 		got, err := Load(cacheDir)
 
@@ -337,8 +347,9 @@ func TestLoad_rejected(t *testing.T) {
 	t.Parallel()
 
 	const (
-		head  = `{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "folders": [`
-		entry = `"path": "/r/target", "types": ["rust"], "kind": "build"`
+		head  = `{"version": 2, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "folders": [`
+		proof = `"project": "/r", "evidence": "/r/Cargo.toml"`
+		entry = `"path": "/r/target", ` + proof + `, "types": ["rust"], "kind": "build"`
 		why   = `"reason": {"code": "tracked", "message": "m"}`
 		// whole is a scan that lacks only what follows it.
 		whole = head + `]`
@@ -357,10 +368,13 @@ func TestLoad_rejected(t *testing.T) {
 		{name: "cut short", content: sampleJSON[:100], want: "the file is damaged"},
 		{name: "trailing data", content: sampleJSON + "}", want: "the file is damaged"},
 		{name: "no version", content: `null`, want: "format version 0 is not supported"},
-		{name: "newer version", content: `{"version": 2, "folders": {}}`, want: "format version 2 is not supported"},
-		{name: "wrong field type", content: `{"version": 1, "folders": {}}`, want: "the file is damaged"},
-		{name: "nothing but a version", content: `{"version": 1}`, want: "the scanned folder is missing"},
-		{name: "unknown kind", content: head + `{"path": "/r/x", "types": ["a"], "kind": "cache"}]}`, want: "unknown kind"},
+		{name: "older version", content: `{"version": 1, "root": "/r", "folders": []}`, want: "format version 1 is not supported"},
+		{name: "newer version", content: `{"version": 3, "folders": {}}`, want: "format version 3 is not supported"},
+		{name: "wrong field type", content: `{"version": 2, "folders": {}}`, want: "the file is damaged"},
+		{name: "nothing but a version", content: `{"version": 2}`, want: "the scanned folder is missing"},
+		{name: "no project", content: head + `{"path": "/r/x", "evidence": "/r/y"}]}`, want: "no project"},
+		{name: "no evidence", content: head + `{"path": "/r/x", "project": "/r"}]}`, want: "no evidence"},
+		{name: "unknown kind", content: head + `{"path": "/r/x", ` + proof + `, "types": ["a"], "kind": "cache"}]}`, want: "unknown kind"},
 		{name: "no status", content: head + `{` + entry + `}]}`, want: "does not fit its reason"},
 		{
 			name:    "eligible with a reason",

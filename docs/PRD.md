@@ -71,8 +71,9 @@ laravel   14 MB     2 months ago   ~/projects/shop/public/build
 
 DEPENDENCIES (kept unless you choose to delete them)
 TYPE      SIZE      LAST CHANGED   PATH
-node      640 MB    2 months ago   ~/projects/shop/node_modules
-php       95 MB     2 months ago   ~/projects/shop/vendor
+          735 MB                   ~/projects/shop (2 folders)
+node      640 MB    2 months ago     node_modules
+php       95 MB     2 months ago     vendor
 
 SKIPPED
 ~/projects/legacy/target   contains files Git does not ignore
@@ -151,7 +152,7 @@ shop/                      412 MB in 4 folders
     dist/                  found: Vite, different stack
 ```
 
-Modules are shown under their root project with a combined size. The root is the nearest parent folder that declares a multi-module build:
+Modules are shown under their root project with a combined size. The root is the topmost folder, within the scanned path, that declares a multi-module build, so that nested builds stay together:
 
 | Stack | How the root is recognised | Where output is found |
 | --- | --- | --- |
@@ -162,7 +163,7 @@ Modules are shown under their root project with a combined size. The root is the
 | .NET | `*.sln` or `*.slnx` | `bin` and `obj` in each project |
 | Go | `go.work` | `bin` and `dist` in each module |
 
-A module from another stack joins the nearest root above it, as `web/` does here. A module with no root above it is listed as its own project.
+A module from another stack joins the topmost root above it, as `web/` does here. A module with no root above it is listed as its own project.
 
 - **Grouping is only for display.** It never decides what gets deleted; every folder passes the mapping and Git checks on its own.
 - **Gradle modules without a build file** can be configured entirely from the root. Below a Gradle root, a `build` folder next to a `src` folder also counts, but only in a Git project that ignores it.
@@ -318,10 +319,10 @@ The tool sends no usage data, so these are checked by testing and by feedback.
 
 ## Delivery order
 
-1. **Read-only core:** mappings, `scan`, `list`, the Git check and table output. Nothing can be deleted yet, so matching can be tested on real projects safely.
+1. **Read-only core:** mappings, `scan`, `list`, the Git check, table output and automated tests on all platforms. Nothing can be deleted yet, so matching can be tested on real projects safely.
 2. **Safe deletion:** `delete`, preview, both confirmation questions and error handling.
 3. **User mappings and scripts:** `mappings.yaml`, `mappings` command, `--json`, `--yes` and `--deps`.
-4. **Public release:** license, README, contributing guide, automated tests and builds for all platforms.
+4. **Public release:** license, README, contributing guide and builds for all platforms.
 
 ## Risks
 

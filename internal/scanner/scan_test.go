@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 
@@ -160,6 +161,152 @@ func TestScan_tree(t *testing.T) {
 	}
 }
 
+func TestScan_projects(t *testing.T) {
+	t.Parallel()
+
+	const modules = "<project><modules/></project>"
+
+	// The example of docs/PRD.md.
+	shop := map[string]string{
+		"shop/pom.xml":                     modules,
+		"shop/target/":                     "",
+		"shop/order-service/pom.xml":       "<project/>",
+		"shop/order-service/target/":       "",
+		"shop/payment/pom.xml":             modules,
+		"shop/payment/payment-api/pom.xml": "<project/>",
+		"shop/payment/payment-api/target/": "",
+		"shop/web/vite.config.ts":          "",
+		"shop/web/dist/":                   "",
+		"parser/Cargo.toml":                "[package]",
+		"parser/target/":                   "",
+		"gateway/settings.gradle":          "",
+		"gateway/libs/core/build.gradle":   "",
+		"gateway/libs/core/build/":         "",
+		"mono/package.json":                `{"workspaces": []}`,
+		"mono/packages/ui/vite.config.ts":  "",
+		"mono/packages/ui/dist/":           "",
+		"site/artisan":                     "",
+		"site/public/go.work":              "",
+		"site/public/build/":               "",
+		"api/Api.sln":                      "",
+		"api/Api/Api.csproj":               "",
+		"api/Api/bin/":                     "",
+		"plain/settings.gradle/":           "",
+		"plain/app/build.gradle":           "",
+		"plain/app/build/":                 "",
+		"native/go.work":                   "",
+		"native/tools/go.mod":              "",
+		"native/tools/bin/":                "",
+		"native/tools/vendor/":             "",
+	}
+
+	tests := []struct {
+		name string
+		path string
+		// want maps each folder found to its project, both below the scanned
+		// path.
+		want map[string]string
+	}{
+		{
+			name: "from above every project",
+			path: ".",
+			want: map[string]string{
+				"shop/target":                     "shop",
+				"shop/order-service/target":       "shop",
+				"shop/payment/payment-api/target": "shop",
+				"shop/web/dist":                   "shop",
+				"parser/target":                   "parser",
+				"gateway/libs/core/build":         "gateway",
+				"mono/packages/ui/dist":           "mono",
+				// The root lies between the module and its output.
+				"site/public/build":   "site",
+				"api/Api/bin":         "api",
+				"plain/app/build":     "plain/app",
+				"native/tools/bin":    "native",
+				"native/tools/vendor": "native",
+			},
+		},
+		{
+			name: "the scanned folder is the root",
+			path: "shop",
+			want: map[string]string{
+				"target":                     ".",
+				"order-service/target":       ".",
+				"payment/payment-api/target": ".",
+				"web/dist":                   ".",
+			},
+		},
+		{
+			name: "a root above the scanned path is not used",
+			path: "shop/payment",
+			want: map[string]string{"payment-api/target": "."},
+		},
+		{
+			name: "modules without a root are their own projects",
+			path: "shop/web",
+			want: map[string]string{"dist": "."},
+		},
+	}
+
+	base := tempDir(t)
+
+	for name, content := range shop {
+		if strings.HasSuffix(name, "/") {
+			makeTree(t, base, name)
+		} else {
+			writeFile(t, base, name, content)
+		}
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := filepath.Join(base, filepath.FromSlash(tt.path))
+
+			result, err := Scan(t.Context(), root, options(builtIn(t)))
+
+			require.NoError(t, err)
+			assert.Empty(t, result.Problems)
+
+			got := map[string]string{}
+
+			for _, found := range result.Folders {
+				path, err := filepath.Rel(root, found.Path)
+				require.NoError(t, err)
+
+				project, err := filepath.Rel(root, found.Project)
+				require.NoError(t, err)
+
+				got[filepath.ToSlash(path)] = filepath.ToSlash(project)
+			}
+
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// A build file that can't be used never fails a scan.
+func TestScan_damagedBuildFiles(t *testing.T) {
+	t.Parallel()
+
+	root := tempDir(t)
+	makeTree(t, root, "a/target/", "a/b/target/")
+	writeFile(t, root, "a/pom.xml", "<project><modules>")
+	writeFile(t, root, "a/b/pom.xml", "<project/>")
+	writeFile(t, root, "package.json", "{")
+
+	result, err := Scan(t.Context(), root, options(builtIn(t)))
+
+	require.NoError(t, err)
+	assert.Empty(t, result.Problems)
+	require.Len(t, result.Folders, 2)
+
+	for _, found := range result.Folders {
+		assert.Equal(t, found.Module, found.Project)
+	}
+}
+
 func TestScan_merge(t *testing.T) {
 	t.Parallel()
 
@@ -205,6 +352,8 @@ func TestScan_merge(t *testing.T) {
 			assert.Equal(t, []Folder{{
 				Path:        filepath.Join(root, "public", "build"),
 				Module:      filepath.Join(root, "public"),
+				Project:     filepath.Join(root, "public"),
+				Evidence:    filepath.Join(root, "public", "inner.txt"),
 				Types:       []string{"inner", "outer"},
 				Kind:        tt.kind,
 				RequiresGit: tt.requiresGit,

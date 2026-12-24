@@ -68,14 +68,23 @@ func forbid(t *testing.T, dir string) {
 	})
 }
 
-// folder is the expected match of the module at root, with rel written with "/".
+// folder is the expected match of the module at root, a project of its own,
+// with rel written with "/".
 func folder(root, rel string, kind Kind, types ...string) Folder {
 	return Folder{
-		Path:   filepath.Join(root, filepath.FromSlash(rel)),
-		Module: root,
-		Types:  types,
-		Kind:   kind,
+		Path:    filepath.Join(root, filepath.FromSlash(rel)),
+		Module:  root,
+		Project: root,
+		Types:   types,
+		Kind:    kind,
 	}
+}
+
+// proven is f with the file marker of its module as the evidence.
+func proven(marker string, f Folder) Folder {
+	f.Evidence = filepath.Join(f.Module, marker)
+
+	return f
 }
 
 func build(name, marker string, outputs ...string) mapping.Mapping {
@@ -94,8 +103,9 @@ func TestMatch_markers(t *testing.T) {
 		mapping mapping.Mapping
 		tree    []string
 		want    []string
+		marker  string
 	}{
-		{name: "marker and folder", mapping: maven, tree: []string{"pom.xml", "target/"}, want: []string{"target"}},
+		{name: "marker and folder", mapping: maven, tree: []string{"pom.xml", "target/"}, want: []string{"target"}, marker: "pom.xml"},
 		{name: "folder without marker", mapping: maven, tree: []string{"target/"}},
 		{name: "marker without folder", mapping: maven, tree: []string{"pom.xml", "src/"}},
 		{name: "marker is a folder", mapping: maven, tree: []string{"pom.xml/", "target/"}},
@@ -103,9 +113,9 @@ func TestMatch_markers(t *testing.T) {
 		{name: "marker case differs", mapping: maven, tree: []string{"Pom.xml", "target/"}},
 		{name: "folder case differs", mapping: maven, tree: []string{"pom.xml", "Target/"}},
 		{name: "folder name is a file", mapping: maven, tree: []string{"pom.xml", "target"}},
-		{name: "marker pattern", mapping: next, tree: []string{"next.config.mjs", "out/"}, want: []string{"out"}},
+		{name: "marker pattern", mapping: next, tree: []string{"next.config.mjs", "out/"}, want: []string{"out"}, marker: "next.config.mjs"},
 		{name: "marker pattern does not match", mapping: next, tree: []string{"next.config", "out/"}},
-		{name: "second marker", mapping: dotnet, tree: []string{"app.fsproj", "bin/"}, want: []string{"bin"}},
+		{name: "second marker", mapping: dotnet, tree: []string{"app.fsproj", "bin/"}, want: []string{"bin"}, marker: "app.fsproj"},
 	}
 
 	for _, tt := range tests {
@@ -119,7 +129,7 @@ func TestMatch_markers(t *testing.T) {
 
 			var want []Folder
 			for _, rel := range tt.want {
-				want = append(want, folder(root, rel, KindBuild, tt.mapping.Name))
+				want = append(want, proven(tt.marker, folder(root, rel, KindBuild, tt.mapping.Name)))
 			}
 
 			assert.Equal(t, want, folders)
@@ -168,7 +178,7 @@ func TestMatch_folders(t *testing.T) {
 
 			var want []Folder
 			for _, rel := range tt.want {
-				want = append(want, folder(root, rel, KindBuild, "any"))
+				want = append(want, proven("marker", folder(root, rel, KindBuild, "any")))
 			}
 
 			assert.Equal(t, want, folders)
@@ -238,13 +248,14 @@ func TestMatch_severalTypes(t *testing.T) {
 		kind        Kind
 		requiresGit bool
 		types       []string
+		marker      string
 	}{
-		{name: "types in mapping order", mappings: []mapping.Mapping{rust, maven}, kind: KindBuild, types: []string{"rust", "maven"}},
-		{name: "git required by the first", mappings: []mapping.Mapping{gitOnly, maven}, kind: KindBuild, requiresGit: true, types: []string{"make", "maven"}},
-		{name: "git required by the last", mappings: []mapping.Mapping{maven, gitOnly}, kind: KindBuild, requiresGit: true, types: []string{"maven", "make"}},
-		{name: "dependency first", mappings: []mapping.Mapping{deps, maven}, kind: KindDependency, types: []string{"deps", "maven"}},
-		{name: "dependency last", mappings: []mapping.Mapping{maven, deps}, kind: KindDependency, types: []string{"maven", "deps"}},
-		{name: "one type matching twice", mappings: []mapping.Mapping{twice}, kind: KindBuild, types: []string{"twice"}},
+		{name: "types in mapping order", mappings: []mapping.Mapping{rust, maven}, kind: KindBuild, types: []string{"rust", "maven"}, marker: "Cargo.toml"},
+		{name: "git required by the first", mappings: []mapping.Mapping{gitOnly, maven}, kind: KindBuild, requiresGit: true, types: []string{"make", "maven"}, marker: "Makefile"},
+		{name: "git required by the last", mappings: []mapping.Mapping{maven, gitOnly}, kind: KindBuild, requiresGit: true, types: []string{"maven", "make"}, marker: "pom.xml"},
+		{name: "dependency first", mappings: []mapping.Mapping{deps, maven}, kind: KindDependency, types: []string{"deps", "maven"}, marker: "deps.txt"},
+		{name: "dependency last", mappings: []mapping.Mapping{maven, deps}, kind: KindDependency, types: []string{"maven", "deps"}, marker: "pom.xml"},
+		{name: "one type matching twice", mappings: []mapping.Mapping{twice}, kind: KindBuild, types: []string{"twice"}, marker: "pom.xml"},
 	}
 
 	for _, tt := range tests {
@@ -256,10 +267,60 @@ func TestMatch_severalTypes(t *testing.T) {
 
 			folders, problems := match(root, tt.mappings)
 
-			want := folder(root, "target", tt.kind, tt.types...)
+			want := proven(tt.marker, folder(root, "target", tt.kind, tt.types...))
 			want.RequiresGit = tt.requiresGit
 
 			assert.Equal(t, []Folder{want}, folders)
+			assert.Empty(t, problems)
+		})
+	}
+}
+
+func TestMatch_evidence(t *testing.T) {
+	t.Parallel()
+
+	gradle := mapping.Mapping{Name: "gradle", Markers: []string{"build.gradle.kts", "build.gradle"}, Outputs: []string{"build"}}
+	dotnet := build("dotnet", "*.csproj", "build")
+	last := build("last", "z.txt", "build")
+	first := build("first", "a.txt", "build")
+
+	tests := []struct {
+		name     string
+		mappings []mapping.Mapping
+		tree     []string
+		want     string
+	}{
+		{
+			name:     "first by name, not in the order of the markers",
+			mappings: []mapping.Mapping{gradle},
+			tree:     []string{"build.gradle.kts", "build.gradle", "build/"},
+			want:     "build.gradle",
+		},
+		{
+			name:     "a folder that fits the pattern is passed over",
+			mappings: []mapping.Mapping{dotnet},
+			tree:     []string{"a.csproj/", "c.csproj", "b.csproj", "build/"},
+			want:     "b.csproj",
+		},
+		{
+			name:     "the first type wins over the first name",
+			mappings: []mapping.Mapping{last, first},
+			tree:     []string{"z.txt", "a.txt", "build/"},
+			want:     "z.txt",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			makeTree(t, root, tt.tree...)
+
+			folders, problems := match(root, tt.mappings)
+
+			require.Len(t, folders, 1)
+			assert.Equal(t, filepath.Join(root, tt.want), folders[0].Evidence)
 			assert.Empty(t, problems)
 		})
 	}
@@ -296,7 +357,7 @@ func TestMatch_problems(t *testing.T) {
 
 		folders, problems := match(root, mappings)
 
-		assert.Equal(t, []Folder{folder(root, "target", KindBuild, "first")}, folders)
+		assert.Equal(t, []Folder{proven("marker", folder(root, "target", KindBuild, "first"))}, folders)
 		require.Len(t, problems, 1)
 		assert.Equal(t, filepath.Join(root, "public"), problems[0].Path)
 		assert.ErrorIs(t, problems[0].Err, fs.ErrPermission)
@@ -348,13 +409,14 @@ func (c builtInCase) tree() []string {
 	return tree
 }
 
-// want lists the matches expected for the case in the module at root.
-func (c builtInCase) want(root string) []Folder {
+// want lists the matches expected for the case in the module at root, proved by
+// marker.
+func (c builtInCase) want(root, marker string) []Folder {
 	var want []Folder
 
 	add := func(kind Kind, names []string) {
 		for _, rel := range names {
-			match := folder(root, rel, kind, c.name)
+			match := proven(marker, folder(root, rel, kind, c.name))
 			match.RequiresGit = c.requiresGit
 			want = append(want, match)
 		}
@@ -409,7 +471,7 @@ func TestMatch_builtIn(t *testing.T) {
 
 				folders, problems := match(root, mappings)
 
-				assert.ElementsMatch(t, c.want(root), folders)
+				assert.ElementsMatch(t, c.want(root, marker), folders)
 				assert.Empty(t, problems)
 			})
 		}
