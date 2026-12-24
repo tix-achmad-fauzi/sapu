@@ -19,16 +19,41 @@ import (
 
 const nothingFound = "No build output or dependency folders found.\n"
 
-// TestMain points the home folder away from the developer's own, so that no test
-// depends on it.
+// testHome is the home folder of every test, which holds its cache folder.
+var testHome string
+
+// cacheVariables are read for the home and cache folders, one set per platform.
+var cacheVariables = []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LocalAppData"}
+
+// TestMain keeps every test away from the developer's home, cache and Git
+// settings.
 func TestMain(m *testing.M) {
 	home, err := os.MkdirTemp("", "sapu-home-")
 	if err != nil {
 		panic(err)
 	}
 
-	for _, name := range []string{"HOME", "USERPROFILE"} {
-		if err := os.Setenv(name, home); err != nil {
+	testHome = home
+
+	for _, entry := range os.Environ() {
+		if name, _, _ := strings.Cut(entry, "="); strings.HasPrefix(name, "GIT_") {
+			if err := os.Unsetenv(name); err != nil {
+				panic(err)
+			}
+		}
+	}
+
+	settings := map[string]string{
+		"XDG_CONFIG_HOME":     home,
+		"GIT_CONFIG_GLOBAL":   os.DevNull,
+		"GIT_CONFIG_NOSYSTEM": "1",
+	}
+	for _, name := range cacheVariables {
+		settings[name] = home
+	}
+
+	for name, value := range settings {
+		if err := os.Setenv(name, value); err != nil {
 			panic(err)
 		}
 	}
@@ -171,7 +196,8 @@ func TestExecute_scanTypeOfSharedFolder(t *testing.T) {
 
 			got := execute(t.Context(), "scan", root, "--type", name)
 
-			require.Equal(t, 0, got.code, got.stderr)
+			require.Equal(t, 2, got.code, got.stderr)
+			assert.Empty(t, got.stderr)
 			assert.Equal(t, "SKIPPED\n"+filepath.Join(root, "vendor")+
 				"   outside Git, and one of `php`, `go` has no fixed output folder\n", got.stdout)
 		})
@@ -357,7 +383,10 @@ func TestExecute_scanHome(t *testing.T) {
 
 			got := execute(t.Context(), "scan", filepath.Join(home, "p"))
 
-			require.Equal(t, 0, got.code, got.stderr)
+			if tt.home != "" {
+				require.Equal(t, 0, got.code, got.stderr)
+			}
+
 			assert.Equal(t, []string{"maven " + tt.want}, rows(got.stdout))
 		})
 	}

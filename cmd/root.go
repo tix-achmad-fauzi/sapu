@@ -20,8 +20,8 @@ const (
 	exitPartial = 2
 )
 
-// errPartial ends a command that has already reported the folders it couldn't
-// handle.
+// errPartial ends a command that has already reported the folders it skipped or
+// couldn't handle.
 var errPartial = errors.New("some folders could not be processed")
 
 // Execute runs sapu with args, which exclude the program name, writes to stdout
@@ -60,7 +60,7 @@ func newRootCmd() *cobra.Command {
 			return cmd.Help()
 		},
 	}
-	root.AddCommand(newScanCmd())
+	root.AddCommand(newScanCmd(), newListCmd())
 
 	return root
 }

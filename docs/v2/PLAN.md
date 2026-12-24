@@ -85,7 +85,7 @@ Each has a `_test.go` file next to it.
     - Skills: `golang-cli`, `golang-testing`
     - Verify: `go test -race ./internal/output/...` passes
 
-- [ ] Task 7: Update `scan` and add `list`
+- [x] Task 7: Update `scan` and add `list`
     - What: `scan` checks, measures, prints and saves; `list` prints the saved scan. Exit codes as in TECH.md.
     - Files: `cmd/root.go`, `cmd/scan.go`, `cmd/scan_test.go`, `cmd/list.go`, `cmd/list_test.go`
     - Skills: `golang-spf13-cobra`, `golang-cli`

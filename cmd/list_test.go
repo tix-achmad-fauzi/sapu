@@ -1,0 +1,385 @@
+//nolint:paralleltest // Tests here set the cache folder in the environment, so they run one at a time.
+package cmd_test
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/tix-achmad-fauzi/sapu/cmd"
+	"github.com/tix-achmad-fauzi/sapu/internal/scanner"
+	"github.com/tix-achmad-fauzi/sapu/internal/store"
+)
+
+// useCache gives the test a cache folder of its own and returns it. A test that
+// calls it can't run in parallel with others.
+func useCache(t *testing.T) string {
+	t.Helper()
+
+	home := t.TempDir()
+	for _, name := range cacheVariables {
+		t.Setenv(name, home)
+	}
+
+	dir, err := os.UserCacheDir()
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(dir, home), dir)
+
+	return dir
+}
+
+// scanFile is where the scan is saved below the cache folder.
+func scanFile(cacheDir string) string {
+	return filepath.Join(cacheDir, "sapu", "last-scan.json")
+}
+
+// header is the first line that list prints for the scan.
+func header(scan store.Scan) string {
+	return "Scanned " + scan.Root + " on " + scan.ScannedAt.Local().Format("2006-01-02 15:04") + "\n"
+}
+
+// gitRepository makes a Git repository holding the empty files.
+func gitRepository(t *testing.T, ignore string, names ...string) string {
+	t.Helper()
+
+	root := tree(t, names...)
+	command := exec.CommandContext(t.Context(), "git", "init", "--quiet", root) //nolint:gosec // G204: a test folder.
+	output, err := command.CombinedOutput()
+	require.NoError(t, err, string(output))
+	require.NoError(t, os.WriteFile(filepath.Join(root, ".gitignore"), []byte(ignore), 0o600))
+
+	return root
+}
+
+func TestExecute_testsCannotReachTheRealCache(t *testing.T) {
+	t.Parallel()
+
+	dir, err := os.UserCacheDir()
+
+	require.NoError(t, err)
+	assert.True(t, strings.HasPrefix(dir, testHome), dir)
+}
+
+func TestExecute_scanSavesAndExits(t *testing.T) {
+	tests := []struct {
+		name  string
+		root  func(t *testing.T) string
+		args  []string
+		code  int
+		types []string
+		// status of the folders that are saved, by path below the root.
+		status map[string]scanner.Status
+	}{
+		{
+			name:   "everything eligible",
+			root:   func(t *testing.T) string { t.Helper(); return tree(t, "pom.xml", "target/") },
+			status: map[string]scanner.Status{"target": scanner.StatusEligible},
+		},
+		{
+			name:   "nothing found",
+			root:   func(t *testing.T) string { t.Helper(); return tree(t) },
+			status: map[string]scanner.Status{},
+		},
+		{
+			name:   "a skipped folder",
+			root:   func(t *testing.T) string { t.Helper(); return tree(t, "Makefile", "build/") },
+			code:   2,
+			status: map[string]scanner.Status{"build": scanner.StatusSkipped},
+		},
+		{
+			name: "a skipped folder of a type not asked for",
+			root: func(t *testing.T) string {
+				t.Helper()
+				return tree(t, "pom.xml", "target/", "c/Makefile", "c/build/")
+			},
+			args:   []string{"--type", "maven"},
+			types:  []string{"maven"},
+			status: map[string]scanner.Status{"target": scanner.StatusEligible},
+		},
+		{
+			name: "ignored in a Git project",
+			root: func(t *testing.T) string {
+				t.Helper()
+				return gitRepository(t, "target/\n", "pom.xml", "target/a.jar")
+			},
+			status: map[string]scanner.Status{"target": scanner.StatusEligible},
+		},
+		{
+			name: "not ignored in a Git project",
+			root: func(t *testing.T) string {
+				t.Helper()
+				return gitRepository(t, "", "pom.xml", "target/a.jar")
+			},
+			code:   2,
+			status: map[string]scanner.Status{"target": scanner.StatusSkipped},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cache := useCache(t)
+			root := tt.root(t)
+			before := time.Now().Add(-time.Second)
+
+			got := execute(t.Context(), append([]string{"scan", root}, tt.args...)...)
+
+			require.Equal(t, tt.code, got.code, got.stderr)
+			assert.Empty(t, got.stderr)
+
+			saved, err := store.Load(cache)
+			require.NoError(t, err)
+			assert.Equal(t, root, saved.Root)
+			assert.Equal(t, tt.types, saved.Types)
+			assert.WithinRange(t, saved.ScannedAt, before, time.Now())
+
+			status := map[string]scanner.Status{}
+
+			for _, folder := range saved.Folders {
+				rel, err := filepath.Rel(root, folder.Path)
+				require.NoError(t, err)
+
+				status[rel] = folder.Status
+			}
+
+			assert.Equal(t, tt.status, status)
+		})
+	}
+}
+
+func TestExecute_scanCannotSave(t *testing.T) {
+	tests := []struct {
+		name string
+		tree []string
+		// spoil stops the scan from being saved.
+		spoil func(t *testing.T)
+		want  string
+	}{
+		{
+			name: "a file is in the way",
+			tree: []string{"pom.xml", "target/"},
+			spoil: func(t *testing.T) {
+				t.Helper()
+				create(t, useCache(t), "sapu")
+			},
+			want: "Error: saving the scan: ",
+		},
+		{
+			// Exit code 1 outranks the 2 of a skipped folder.
+			name: "a file is in the way and a folder is skipped",
+			tree: []string{"Makefile", "build/"},
+			spoil: func(t *testing.T) {
+				t.Helper()
+				create(t, useCache(t), "sapu")
+			},
+			want: "Error: saving the scan: ",
+		},
+		{
+			name: "no cache folder",
+			tree: []string{"pom.xml", "target/"},
+			spoil: func(t *testing.T) {
+				t.Helper()
+
+				for _, name := range cacheVariables {
+					t.Setenv(name, "")
+				}
+			},
+			want: "Error: saving the scan: ",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := tree(t, tt.tree...)
+			tt.spoil(t)
+
+			got := execute(t.Context(), "scan", root)
+
+			assert.Equal(t, 1, got.code)
+			assert.Contains(t, got.stdout, root)
+			assert.True(t, strings.HasPrefix(got.stderr, tt.want), got.stderr)
+		})
+	}
+}
+
+func TestExecute_scanCancelledKeepsTheSavedScan(t *testing.T) {
+	cache := useCache(t)
+	require.Equal(t, 0, execute(t.Context(), "scan", tree(t, "pom.xml", "target/")).code)
+
+	before, err := os.ReadFile(scanFile(cache))
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	got := execute(ctx, "scan", tree(t, "Cargo.toml", "target/"))
+	require.Equal(t, 1, got.code)
+
+	after, err := os.ReadFile(scanFile(cache))
+	require.NoError(t, err)
+	assert.Equal(t, string(before), string(after))
+}
+
+func TestExecute_list(t *testing.T) {
+	cache := useCache(t)
+	root := tree(t, "pom.xml", "target/", "web/package.json", "web/node_modules/", "c/Makefile", "c/build/")
+
+	scanned := execute(t.Context(), "scan", root)
+	require.Equal(t, 2, scanned.code, scanned.stderr)
+
+	saved, err := store.Load(cache)
+	require.NoError(t, err)
+
+	// The disk is not searched again.
+	require.NoError(t, os.RemoveAll(root))
+
+	t.Run("the same table after the tree is gone", func(t *testing.T) {
+		got := execute(t.Context(), "list")
+
+		// Skipped folders don't change the exit code of list.
+		require.Equal(t, 0, got.code, got.stderr)
+		assert.Empty(t, got.stderr)
+		assert.Equal(t, header(saved)+"\n"+scanned.stdout, got.stdout)
+		assert.NoDirExists(t, root)
+	})
+
+	t.Run("one type", func(t *testing.T) {
+		got := execute(t.Context(), "list", "--type", "node")
+
+		require.Equal(t, 0, got.code, got.stderr)
+		assert.Equal(t, []string{"node " + filepath.Join(root, "web", "node_modules")}, rows(got.stdout))
+		assert.NotContains(t, got.stdout, "SKIPPED")
+		assert.NotContains(t, got.stdout, "Only these types")
+	})
+
+	failures := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "unknown type", args: []string{"list", "--type", "maven,cobol"}, want: `unknown type "cobol"`},
+		{name: "empty type", args: []string{"list", "--type", ""}, want: `unknown type ""`},
+		{name: "a path", args: []string{"list", root}, want: "unknown command"},
+	}
+
+	for _, tt := range failures {
+		t.Run(tt.name, func(t *testing.T) {
+			got := execute(t.Context(), tt.args...)
+
+			assert.Equal(t, 1, got.code)
+			assert.Empty(t, got.stdout)
+			assert.Contains(t, got.stderr, tt.want)
+		})
+	}
+
+	t.Run("output fails", func(t *testing.T) {
+		var stderr bytes.Buffer
+
+		code := cmd.Execute(t.Context(), []string{"list"}, brokenWriter{}, &stderr)
+
+		assert.Equal(t, 1, code)
+		assert.Contains(t, stderr.String(), "disk full")
+	})
+}
+
+func TestExecute_listOfSomeTypes(t *testing.T) {
+	cache := useCache(t)
+	root := tree(t, "pom.xml", "target/")
+	require.Equal(t, 0, execute(t.Context(), "scan", root, "--type", "maven,rust").code)
+
+	saved, err := store.Load(cache)
+	require.NoError(t, err)
+
+	got := execute(t.Context(), "list")
+
+	require.Equal(t, 0, got.code, got.stderr)
+	assert.True(t, strings.HasPrefix(got.stdout, header(saved)+"Only these types were scanned: maven, rust\n\n"), got.stdout)
+}
+
+func TestExecute_listWithoutScan(t *testing.T) {
+	tests := []struct {
+		name  string
+		setup func(t *testing.T)
+		want  []string
+	}{
+		{
+			name:  "nothing saved",
+			setup: func(t *testing.T) { t.Helper(); useCache(t) },
+			want:  []string{"Error: no saved scan: run `sapu scan` first\n"},
+		},
+		{
+			name: "damaged file",
+			setup: func(t *testing.T) {
+				t.Helper()
+				cache := useCache(t)
+				create(t, cache, "sapu/last-scan.json")
+			},
+			want: []string{"Error: loading the scan from ", "damaged", "run `sapu scan` again"},
+		},
+		{
+			name: "no cache folder",
+			setup: func(t *testing.T) {
+				t.Helper()
+
+				for _, name := range cacheVariables {
+					t.Setenv(name, "")
+				}
+			},
+			want: []string{"Error: loading the scan: "},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.setup(t)
+
+			got := execute(t.Context(), "list")
+
+			assert.Equal(t, 1, got.code)
+			assert.Empty(t, got.stdout)
+
+			for _, want := range tt.want {
+				assert.Contains(t, got.stderr, want)
+			}
+		})
+	}
+}
+
+// The saved file is read from disk, so nothing in it reaches the terminal raw.
+func TestExecute_listEscapesTheSavedScan(t *testing.T) {
+	cache := useCache(t)
+	hostile := "a\x1b[2J\nb"
+	path := filepath.Join(testHome, hostile)
+
+	require.NoError(t, store.Save(cache, store.Scan{
+		ScannedAt: time.Now(),
+		Root:      path,
+		Types:     []string{hostile},
+		Folders: []scanner.Folder{
+			{
+				Path: path, Module: path, Types: []string{hostile},
+				Kind: scanner.KindBuild, Status: scanner.StatusEligible,
+			},
+			{
+				Path: path, Module: path, Types: []string{hostile},
+				Kind: scanner.KindBuild, Status: scanner.StatusSkipped,
+				Reason: scanner.Reason{Code: scanner.ReasonGitFailed, Message: hostile},
+			},
+		},
+	}))
+
+	got := execute(t.Context(), "list")
+
+	require.Equal(t, 0, got.code, got.stderr)
+	assert.NotContains(t, got.stdout, "\x1b")
+	assert.NotContains(t, got.stdout, "a\x1b")
+	// Header, type notice, gap, group with its total, gap and skipped group.
+	assert.Equal(t, 10, strings.Count(got.stdout, "\n"), got.stdout)
+}
