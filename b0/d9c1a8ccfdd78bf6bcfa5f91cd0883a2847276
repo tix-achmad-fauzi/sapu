@@ -1,0 +1,34 @@
+internal/output/table.go
+  s_608da6279e629e::t_c49fb54619d2f4 72,96-100
+  s_608da6279e629e::t_43d68301c25799 1-71,73-95,101-120
+internal/output/table_test.go
+  s_608da6279e629e::t_24e392881adb68 19,73,78,86,91,109
+  s_608da6279e629e::t_c49fb54619d2f4 171-181,183-185,187-208,215
+  s_608da6279e629e::t_43d68301c25799 1-18,20-72,74-77,79-85,87-90,92-108,110-170,182,186,209-214,216-251
+docs/v1/PLAN.md
+  s_454937c55e3267::t_c4865699d591fb 79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "b0d9c1a8ccfdd78bf6bcfa5f91cd0883a2847276",
+  "prompts": {},
+  "sessions": {
+    "s_454937c55e3267": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "373d1e67-35e6-4ec8-bb17-13ea0f79e299",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_608da6279e629e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e50041b6-fe88-4f12-bd70-50c60ac060fd",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
