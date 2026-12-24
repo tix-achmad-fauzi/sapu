@@ -133,6 +133,75 @@ func BenchmarkScan200(b *testing.B) {
 	}
 }
 
+// BenchmarkWalk measures a scan that has little to check: nearly all of its
+// folders lie outside the matches, so the time goes into walking them.
+func BenchmarkWalk(b *testing.B) {
+	ws := generateSources(b)
+
+	mappings, err := mapping.BuiltIn()
+	require.NoError(b, err)
+
+	b.Logf("%d projects, %d files, %d folders; %d matches", ws.projects, ws.files, ws.dirs, ws.folders)
+
+	options := scanner.Options{Mappings: mappings, Checker: acceptAll{}}
+
+	// Untimed: it warms the file cache.
+	result, err := scanner.Scan(b.Context(), ws.root, options)
+	require.NoError(b, err)
+	requireResult(b, ws, 0, result)
+
+	for b.Loop() {
+		result, err = scanner.Scan(b.Context(), ws.root, options)
+		require.NoError(b, err)
+	}
+
+	requireResult(b, ws, 0, result)
+}
+
+// generateSources creates projects that are mostly source folders.
+func generateSources(b *testing.B) workspace {
+	b.Helper()
+
+	// Each project gets one marker and the folder that it leads to. The last one
+	// makes the scan look two folders deep.
+	projects := []struct{ marker, match string }{
+		{marker: "pom.xml", match: "target"},
+		{marker: "package.json", match: "node_modules"},
+		{marker: "vite.config.ts", match: "dist"},
+		{marker: "artisan", match: "public/build"},
+	}
+
+	ws := workspace{root: b.TempDir()}
+
+	for p := range 40 {
+		project := projects[p%len(projects)]
+		dir := filepath.Join(ws.root, fmt.Sprintf("project-%02d", p))
+
+		ws.write(b, filepath.Join(dir, project.marker))
+		ws.write(b, filepath.Join(dir, filepath.FromSlash(project.match), "output"))
+		ws.projects++
+		ws.folders++
+
+		for module := range 10 {
+			for part := range 10 {
+				for leaf := range 7 {
+					folder := filepath.Join(dir, "src", fmt.Sprintf("module-%d", module),
+						fmt.Sprintf("part-%d", part), fmt.Sprintf("leaf-%d", leaf))
+
+					for i := range 3 {
+						ws.write(b, filepath.Join(folder, fmt.Sprintf("file-%d.java", i)))
+					}
+				}
+			}
+		}
+
+		// The leaves, the parts, the modules and src itself.
+		ws.dirs += 10*10*7 + 10*10 + 10 + 1
+	}
+
+	return ws
+}
+
 func requireResult(b *testing.B, ws workspace, wantSkipped int, result scanner.Result) {
 	b.Helper()
 

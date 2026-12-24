@@ -112,6 +112,8 @@ type matcher struct {
 	mappings []mapping.Mapping
 	found    map[string]*candidate
 	problems map[string]error
+	// listed holds the listings of the folders that the walk has yet to pass.
+	listed map[string][]fs.DirEntry
 }
 
 // candidate is a matched folder whose types are not named yet.
@@ -122,7 +124,12 @@ type candidate struct {
 }
 
 func newMatcher(mappings []mapping.Mapping) *matcher {
-	return &matcher{mappings: mappings, found: map[string]*candidate{}, problems: map[string]error{}}
+	return &matcher{
+		mappings: mappings,
+		found:    map[string]*candidate{},
+		problems: map[string]error{},
+		listed:   map[string][]fs.DirEntry{},
+	}
 }
 
 // matchDir records the folders that the mappings find for the module at dir. A
@@ -176,14 +183,26 @@ func (m *matcher) report(dir string, err error) {
 	}
 }
 
-// read lists dir. On an error it reports the folder and returns what was read.
+// read lists dir, once however often it is asked for. On an error it reports the
+// folder and returns what was read.
 func (m *matcher) read(dir string) []fs.DirEntry {
+	if entries, ok := m.listed[dir]; ok {
+		return entries
+	}
+
 	entries, err := os.ReadDir(dir)
+	m.keep(dir, entries, err)
+
+	return entries
+}
+
+// keep stores the listing of dir, reporting the folder if it was not read whole.
+func (m *matcher) keep(dir string, entries []fs.DirEntry, err error) {
 	if err != nil {
 		m.report(dir, err)
 	}
 
-	return entries
+	m.listed[dir] = entries
 }
 
 // add records the folders of module that the mapping entries name.

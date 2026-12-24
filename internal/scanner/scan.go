@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -50,29 +49,8 @@ func Scan(ctx context.Context, root string, opts Options) (Result, error) {
 		return Result{}, err
 	}
 
-	// With a trailing separator, WalkDir also enters a folder that is a Windows
-	// junction, which resolve leaves as it is.
-	start := strings.TrimSuffix(dir, string(filepath.Separator)) + string(filepath.Separator)
 	matcher := newMatcher(opts.Mappings)
-
-	err = filepath.WalkDir(start, func(current string, entry fs.DirEntry, walkErr error) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-
-		if current != start {
-			return matcher.visit(current, entry, walkErr)
-		}
-
-		if walkErr != nil {
-			return walkErr
-		}
-
-		matcher.matchDir(dir)
-
-		return nil
-	})
-	if err != nil {
+	if err := matcher.walk(ctx, dir, listers); err != nil {
 		return Result{}, fmt.Errorf("scanning %s: %w", dir, err)
 	}
 
@@ -90,22 +68,6 @@ func Scan(ctx context.Context, root string, opts Options) (Result, error) {
 	})
 
 	return Result{Root: dir, Folders: folders, Problems: problems}, nil
-}
-
-// visit handles one entry below the scanned folder.
-func (m *matcher) visit(current string, entry fs.DirEntry, walkErr error) error {
-	switch {
-	case walkErr != nil:
-		m.report(current, walkErr)
-	case !entry.IsDir():
-		// Files and links are never entered.
-	case entry.Name() == gitDir || m.matched(current):
-		return fs.SkipDir
-	default:
-		m.matchDir(current)
-	}
-
-	return nil
 }
 
 // resolve returns the absolute path of the folder at root. Links are followed

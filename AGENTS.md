@@ -56,7 +56,7 @@ Commands parse flags, call `internal/` packages and print. Business logic doesn'
 | Commands and options | `spf13/cobra` |
 | Built-in mappings | YAML file included with `embed` |
 | Reading YAML | `go.yaml.in/yaml/v3` |
-| Walking folders | `filepath.WalkDir` |
+| Walking folders | Our own parallel walk for the search, which lists each folder once; `filepath.WalkDir` for measuring. Neither follows links |
 | Config and saved scan | `os.UserConfigDir` and `os.UserCacheDir` |
 | Test assertions | `stretchr/testify` (`assert` and `require`) |
 | Releases | GoReleaser |

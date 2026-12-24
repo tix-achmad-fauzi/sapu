@@ -154,4 +154,12 @@ Measured on 2026-12-24 with an Apple M1 Pro (10 cores, 16 GB), macOS 15.6, Go 1.
 | `BenchmarkScan200/full`: 220 projects, 87,065 files, 24,750 folders, 290 matches | 2.3 to 3.1 s per scan, of which Git is about 1 s. AC1 is met |
 | A real workspace: about 270 repositories, 1.4 million files and folders | 54 s, of which 43 s is walking the tree |
 
-The walk uses one goroutine and reads each folder more than once: the matcher lists it, and `WalkDir` lists it again. The time depends on the number of files and folders outside the matched ones, not on the number of projects. A cold file cache, Linux and Windows were not measured.
+That walk used one goroutine and read each folder more than once: the matcher listed it, and `WalkDir` listed it again. It was replaced on the same day by our own walk, which lists each folder once, six at a time:
+
+| What | Before | After |
+| --- | --- | --- |
+| Walk benchmark: 32,440 folders, 84,080 files | 6.7 s | 1.2 to 1.5 s |
+| `BenchmarkScan200/full` | 2.3 to 3.1 s | 1.7 s |
+| The real workspace | 54 to 57 s | 18 to 20 s |
+
+Both versions gave identical folders and problems on the real workspace. The time depends mostly on the number of files and folders, not on the number of projects. A cold file cache, Linux and Windows were not measured.

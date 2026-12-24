@@ -276,7 +276,7 @@ Two more protections were added on 2026-12-24, after tests showed the need. `-c 
 | --- | --- |
 | Commands and options | `spf13/cobra` |
 | Built-in mappings | YAML file included with `embed` |
-| Walking folders | `filepath.WalkDir`, which does not follow symbolic links |
+| Walking folders | Our own parallel walk for the search, because `filepath.WalkDir` lists every folder itself and visits one at a time; `filepath.WalkDir` for measuring. Neither follows symbolic links |
 | Safe deletion | `os.Root` with `RemoveAll` (Go 1.25 or newer), which blocks escapes from the scanned path |
 | Git check | `git ls-files` run on each matched folder |
 | Config and saved scan | `os.UserConfigDir` and `os.UserCacheDir` |
