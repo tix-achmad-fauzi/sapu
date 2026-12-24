@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/tix-achmad-fauzi/sapu/internal/mapping"
@@ -87,12 +88,12 @@ func resolve(root string) (string, error) {
 		return "", errors.New("no folder to scan")
 	}
 
-	absolute, err := filepath.Abs(root)
+	full, err := absolute(root)
 	if err != nil {
 		return "", fmt.Errorf("resolving %s: %w", root, err)
 	}
 
-	dir, err := filepath.EvalSymlinks(absolute)
+	dir, err := filepath.EvalSymlinks(full)
 	if err != nil {
 		return "", fmt.Errorf("resolving %s: %w", root, err)
 	}
@@ -107,4 +108,30 @@ func resolve(root string) (string, error) {
 	}
 
 	return dir, nil
+}
+
+// absolute makes root absolute without tidying it. A ".." must still be there
+// for EvalSymlinks to apply to the target of the link before it, as ls and find
+// do. filepath.Abs and filepath.Join would remove it along with the link's name.
+func absolute(root string) (string, error) {
+	// Windows applies ".." to the written path, so its own rules are right there.
+	if runtime.GOOS == "windows" {
+		return filepath.Abs(root)
+	}
+
+	if filepath.IsAbs(root) {
+		return root, nil
+	}
+
+	// The current folder can be named through a link, as a shell's PWD is.
+	current, err := os.Getwd()
+	if err == nil {
+		current, err = filepath.EvalSymlinks(current)
+	}
+
+	if err != nil {
+		return "", fmt.Errorf("finding the current folder: %w", err)
+	}
+
+	return current + string(filepath.Separator) + root, nil
 }

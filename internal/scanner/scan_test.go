@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -289,6 +290,76 @@ func TestScan_relativeRoot(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, root, result.Root)
 	assert.Len(t, result.Folders, 1)
+}
+
+// ".." after a link leads to the parent of the link's target, as it does for ls
+// and find, not to the folder that holds the link.
+func TestScan_dotDot(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip(`Windows applies ".." to the written path`)
+	}
+
+	base := tempDir(t)
+	makeTree(t, base,
+		"real/project/pom.xml", "real/project/target/",
+		"real/sibling/pom.xml", "real/sibling/target/",
+		"here/other/pom.xml", "here/other/target/",
+	)
+	link(t, base, filepath.Join("real", "project"), filepath.Join("here", "shortcut"))
+
+	here := filepath.Join(base, "here")
+	inside := filepath.Join(here, "shortcut")
+	physical := filepath.Join(base, "real")
+	sibling := filepath.Join(physical, "sibling")
+
+	// Paths with ".." are put together by hand: filepath.Join would remove it.
+	const sep = string(filepath.Separator)
+
+	tests := []struct {
+		name string
+		cwd  string
+		path string
+		want string
+	}{
+		{name: "parent from inside a linked folder", cwd: inside, path: "..", want: physical},
+		{name: "sibling from inside a linked folder", cwd: inside, path: ".." + sep + "sibling", want: sibling},
+		{name: "parent of a link from outside", cwd: here, path: "shortcut" + sep + "..", want: physical},
+		{name: "parent of a link in an absolute path", cwd: base, path: inside + sep + "..", want: physical},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Chdir also sets PWD to the path as written, as a shell does.
+			t.Chdir(tt.cwd)
+
+			result, err := Scan(t.Context(), tt.path, builtIn(t))
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, result.Root)
+		})
+	}
+
+	t.Run("parent of a missing folder", func(t *testing.T) {
+		_, err := Scan(t.Context(), here+sep+"gone"+sep+"..", builtIn(t))
+
+		require.ErrorIs(t, err, fs.ErrNotExist)
+	})
+}
+
+func TestScan_removedCurrentFolder(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not remove the current folder")
+	}
+
+	gone := filepath.Join(tempDir(t), "gone")
+	require.NoError(t, os.Mkdir(gone, 0o750))
+	t.Chdir(gone)
+	require.NoError(t, os.Remove(gone))
+
+	result, err := Scan(t.Context(), ".", builtIn(t))
+
+	require.ErrorContains(t, err, "resolving .")
+	assert.Zero(t, result)
 }
 
 func TestScan_forbidden(t *testing.T) {

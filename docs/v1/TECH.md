@@ -90,7 +90,8 @@ type Result struct {
 
 - Use `filepath.WalkDir`. Skip `.git`, symbolic links and matched folders.
 - Finding a project never stops the search; its other subfolders are still walked.
-- Resolve the given path once with `filepath.Abs` and `filepath.EvalSymlinks`, because the user named it explicitly **(decided here)**. After that, no link is followed.
+- Resolve the given path once, because the user named it explicitly **(decided here)**. After that, no link is followed.
+- Resolve `..` the way `ls` and `find` do: apply `filepath.EvalSymlinks` to the current folder, append the given path without cleaning it, then apply `EvalSymlinks` again. `filepath.Abs` first would drop `..` as text, so `sapu scan ..` from inside a linked folder would search a different tree. On Windows `..` is resolved as text, as is normal there **(decided here)**.
 - Windows junctions are reported by Go as irregular files, not folders, so checking for a real folder also excludes them.
 - `--type` filters results after matching. The walk still skips `node_modules` when the user asks only for `maven`.
 - The given folder itself is a possible module, never a possible match: its parent isn't examined.
