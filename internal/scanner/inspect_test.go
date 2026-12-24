@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -25,6 +26,21 @@ func writeSize(t *testing.T, root, name string, size int) {
 
 	require.NoError(t, os.MkdirAll(filepath.Dir(target), 0o750))
 	require.NoError(t, os.WriteFile(target, []byte(strings.Repeat("x", size)), 0o600))
+}
+
+// bareRepository runs a real "git init --bare" at dir, without the developer's
+// Git settings or inherited variables.
+func bareRepository(t *testing.T, dir string) {
+	t.Helper()
+
+	command := exec.CommandContext(t.Context(), "git", "init", "--bare", "--quiet", dir) //nolint:gosec // a test folder
+	command.Env = slices.DeleteFunc(os.Environ(), func(variable string) bool {
+		return strings.HasPrefix(variable, "GIT_")
+	})
+	command.Env = append(command.Env, "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
+
+	out, err := command.CombinedOutput()
+	require.NoError(t, err, string(out))
 }
 
 // hookContext runs hook each time Inspect asks whether to go on, which it does
@@ -150,6 +166,9 @@ func TestInspect_nestedGit(t *testing.T) {
 		{name: "a .git file, as in a worktree or submodule", tree: []string{".git"}, want: "."},
 		{name: "deep inside", tree: []string{"_deps/fmt-src/.git/config"}, want: "_deps/fmt-src"},
 		{name: "the first in walk order", tree: []string{"b/.git/", "a/c/.git/", "d/.git"}, want: "a/c"},
+		{name: "in capitals", tree: []string{".GIT/"}, want: "."},
+		{name: "in mixed case, deep inside", tree: []string{"a/b/.Git"}, want: "a/b"},
+		{name: "a bare repository in lower case", tree: []string{"a/head", "a/objects/", "a/refs/"}, want: "a"},
 	}
 
 	for _, tt := range tests {
@@ -172,6 +191,70 @@ func TestInspect_nestedGit(t *testing.T) {
 			}
 
 			assert.Equal(t, Inspection{NestedGit: filepath.FromSlash(tt.want)}, got)
+		})
+	}
+}
+
+func TestInspect_bare(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		at   string
+		want string
+	}{
+		{name: "the folder itself", at: ".", want: "."},
+		{name: "deep inside", at: "_deps/cache/fmt.git", want: "_deps/cache/fmt.git"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := filepath.Join(tempDir(t), "target")
+			writeSize(t, dir, "0-first", 3)
+			bareRepository(t, filepath.Join(dir, filepath.FromSlash(tt.at)))
+
+			got, err := Inspect(t.Context(), dir)
+
+			require.NoError(t, err)
+			assert.Equal(t, Inspection{NestedGit: filepath.FromSlash(tt.want)}, got)
+		})
+	}
+}
+
+// A folder that only looks a little like a bare repository is measured.
+func TestInspect_notBare(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		tree []string
+	}{
+		{name: "HEAD alone", tree: []string{"HEAD"}},
+		{name: "HEAD without refs", tree: []string{"HEAD", "objects/"}},
+		{name: "HEAD without objects", tree: []string{"HEAD", "refs/"}},
+		{name: "objects and refs without HEAD", tree: []string{"objects/", "refs/"}},
+		{name: "objects is a file", tree: []string{"HEAD", "objects", "refs/"}},
+		{name: "refs is a file", tree: []string{"HEAD", "objects/", "refs"}},
+		{name: "HEAD is a folder", tree: []string{"HEAD/", "objects/", "refs/"}},
+		{name: "the three are not side by side", tree: []string{"HEAD", "a/objects/", "a/refs/"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := tempDir(t)
+			writeSize(t, dir, "data", 5)
+			makeTree(t, dir, tt.tree...)
+
+			got, err := Inspect(t.Context(), dir)
+
+			require.NoError(t, err)
+			assert.Empty(t, got.NestedGit)
+			assert.Equal(t, int64(5), got.Size)
+			assert.False(t, got.LastChanged.IsZero())
 		})
 	}
 }
@@ -203,6 +286,38 @@ func TestInspect_links(t *testing.T) {
 		base := tempDir(t)
 		makeTree(t, base, "dir/")
 		link(t, base, "gone", "dir/.git")
+
+		got, err := Inspect(t.Context(), filepath.Join(base, "dir"))
+
+		require.NoError(t, err)
+		assert.Equal(t, ".", got.NestedGit)
+	})
+
+	for _, name := range []string{"objects", "refs"} {
+		t.Run("a bare repository whose "+name+" is a link", func(t *testing.T) {
+			t.Parallel()
+
+			base := tempDir(t)
+			repository := filepath.Join(base, "dir")
+			bareRepository(t, repository)
+
+			// Git still takes it for a repository with the folder moved away.
+			require.NoError(t, os.Rename(filepath.Join(repository, name), filepath.Join(base, name)))
+			link(t, base, name, filepath.Join("dir", name))
+
+			got, err := Inspect(t.Context(), repository)
+
+			require.NoError(t, err)
+			assert.Equal(t, Inspection{NestedGit: "."}, got)
+		})
+	}
+
+	t.Run("a link named HEAD counts in a bare repository", func(t *testing.T) {
+		t.Parallel()
+
+		base := tempDir(t)
+		makeTree(t, base, "dir/objects/", "dir/refs/")
+		link(t, base, "gone", "dir/HEAD")
 
 		got, err := Inspect(t.Context(), filepath.Join(base, "dir"))
 
@@ -382,6 +497,34 @@ func TestInspect_forbidden(t *testing.T) {
 			assert.Zero(t, got)
 		})
 	}
+}
+
+// The folder is closed only when the walk reaches HEAD, so that looking for its
+// siblings is the first thing to fail.
+func TestInspect_bareUnreadable(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("folder permissions are not enforced")
+	}
+
+	dir := filepath.Join(tempDir(t), "target")
+	makeTree(t, dir, "HEAD", "objects/", "refs/")
+
+	// The second call is for HEAD, which sorts first.
+	ctx := &hookContext{Context: t.Context(), hook: func(call int) error {
+		if call == 2 {
+			restrict(t, dir, 0)
+		}
+
+		return nil
+	}}
+
+	got, err := Inspect(ctx, dir)
+
+	require.ErrorIs(t, err, fs.ErrPermission)
+	require.ErrorContains(t, err, filepath.Join(dir, "objects"))
+	assert.Zero(t, got)
 }
 
 // restrict changes the permissions of a folder until the test ends.

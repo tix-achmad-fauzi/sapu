@@ -21,9 +21,11 @@ These protect users' files. Never weaken them to make a test pass or a task simp
 - **Git guarantee.** In a Git project, delete a folder only if
   `git -c core.fsmonitor= ls-files --cached --others --exclude-standard -- <folder>`, run from
   the module's own folder, succeeds with empty output, and `git rev-parse --show-toplevel` names the
-  folder that holds the project's `.git`. Any other output or any error means skip. The `-c` option
-  stops a repository's own configuration from running a program.
+  folder that holds the project's `.git`. Any other output, on stderr too, or any error means skip.
+  The `-c` option stops a repository's own configuration from running a program.
 - **Outside Git.** Skip types whose mapping requires Git.
+- **Nested repositories.** Skip a folder that is or contains another Git repository, bare ones included,
+  in or outside a Git project.
 - **Check again.** Repeat the mapping and Git checks just before each deletion.
 - **Stay inside the path.** Delete through `os.Root`, and never follow symbolic links.
 - **Dependencies are separate.** Never delete them without their own confirmation or `--deps`.

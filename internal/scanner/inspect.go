@@ -7,8 +7,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
+
+// headFile is the file that every Git repository has, a bare one included.
+const headFile = "HEAD"
 
 // Inspection is what one walk of a folder finds.
 type Inspection struct {
@@ -18,9 +22,10 @@ type Inspection struct {
 	// LastChanged is the newest modification time of any entry inside, or of the
 	// folder itself when it is empty.
 	LastChanged time.Time
-	// NestedGit is the path, relative to the folder, of the folder holding the
-	// first .git entry found, or "" without one. "." is the folder itself. Size
-	// and LastChanged are zero when it is set, as the walk stops there.
+	// NestedGit is the path, relative to the folder, of the first Git repository
+	// found inside, or "" without one. "." is the folder itself. A repository is
+	// a folder holding a .git entry, in any letter case, or a bare one. Size and
+	// LastChanged are zero when it is set, as the walk stops there.
 	NestedGit string
 }
 
@@ -61,8 +66,11 @@ func (i *inspector) visit(current string, entry fs.DirEntry, walkErr error) erro
 		i.fail(walkErr)
 
 		return nil
-	case current != i.root && entry.Name() == gitDir:
-		return i.repository(current)
+	case current == i.root:
+		// The folder's own name says nothing about what it holds.
+	case strings.EqualFold(entry.Name(), gitDir),
+		strings.EqualFold(entry.Name(), headFile) && i.bare(current, entry):
+		return i.repository(filepath.Dir(current))
 	}
 
 	info, err := entry.Info()
@@ -82,9 +90,36 @@ func (i *inspector) visit(current string, entry fs.DirEntry, walkErr error) erro
 	return nil
 }
 
-// repository records the .git entry at current and ends the walk.
-func (i *inspector) repository(current string) error {
-	rel, err := filepath.Rel(i.root, filepath.Dir(current))
+// bare reports whether the HEAD at current belongs to a bare repository: it is a
+// file or a link, and objects and refs beside it are folders or links. Git
+// follows such links, so they count without being followed here.
+func (i *inspector) bare(current string, head fs.DirEntry) bool {
+	if !head.Type().IsRegular() && head.Type()&fs.ModeSymlink == 0 {
+		return false
+	}
+
+	for _, name := range []string{"objects", "refs"} {
+		info, err := os.Lstat(filepath.Join(filepath.Dir(current), name))
+
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			return false
+		case err != nil:
+			i.fail(err)
+
+			return false
+		// A Windows junction is an irregular file to Go, not a link.
+		case info.Mode()&(fs.ModeDir|fs.ModeSymlink|fs.ModeIrregular) == 0:
+			return false
+		}
+	}
+
+	return true
+}
+
+// repository records the repository in dir and ends the walk.
+func (i *inspector) repository(dir string) error {
+	rel, err := filepath.Rel(i.root, dir)
 	if err != nil {
 		return fmt.Errorf("naming the repository: %w", err)
 	}

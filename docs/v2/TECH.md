@@ -40,7 +40,7 @@ Checks run in this order. The first failure decides, and any doubt means skip.
    ```
 
    Only a successful exit with nothing on stdout **and nothing on stderr** passes. Then `git rev-parse --show-toplevel` must name the folder found in step 1. Anything else means skip.
-4. **Nested repository (P1):** skip if any entry named `.git`, file or folder, exists at any depth inside the matched folder.
+4. **Nested repository (P1):** skip if any entry named `.git`, file or folder and in any letter case, exists at any depth inside the matched folder. A bare repository has no `.git`, so a folder that directly holds `HEAD`, `objects/` and `refs/` counts too, including the matched folder itself.
 5. **Unreadable content:** skip if any part of the folder can't be read.
 
 ### Findings from testing Git 2.39 on macOS

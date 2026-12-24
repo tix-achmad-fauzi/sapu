@@ -32,7 +32,7 @@ The Git guarantee applies to dependency folders too, so a `vendor/` folder commi
 | --- | --- | --- |
 | P1 | Protect nested repositories | A matched folder that contains another Git repository is skipped, and the reason names it |
 
-P1 is not in the source PRD. It was decided on 2026-12-24, after a test showed that `git ls-files` prints nothing for an ignored folder holding a repository with its own commits and uncommitted files.
+P1 is not in the source PRD. It was decided on 2026-12-24, after a test showed that `git ls-files` prints nothing for an ignored folder holding a repository with its own commits and uncommitted files. It covers bare repositories too, so a build folder where a tool keeps a bare clone as a cache is also skipped.
 
 ## Non-functional requirements
 

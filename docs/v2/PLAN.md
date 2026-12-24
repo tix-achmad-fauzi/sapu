@@ -61,13 +61,13 @@ Each has a `_test.go` file next to it.
     - Skills: `golang-security`, `golang-context`, `golang-error-handling`
     - Verify: `go test -race -run TestGit ./internal/cleaner/...` passes using the real `git`
 
-- [ ] Task 3: Decide the verdict
+- [x] Task 3: Decide the verdict
     - What: the five ordered checks, with reason codes and messages.
     - Files: `internal/cleaner/check.go`, `internal/cleaner/check_test.go`, `internal/scanner/match.go`, `internal/scanner/match_test.go`
     - Skills: `golang-structs-interfaces`, `golang-security`
     - Verify: `go test -race ./internal/cleaner/...` passes, with a case for each reason
 
-- [ ] Task 4: Check and measure in parallel
+- [x] Task 4: Check and measure in parallel
     - What: a limited worker pool in `Scan`. Results have a stable order, and one failure doesn't affect the others.
     - Files: `internal/scanner/pool.go`, `pool_test.go`, `scan.go`, `scan_test.go` (same folder)
     - Skills: `golang-concurrency`, `golang-context`
@@ -142,3 +142,4 @@ Each has a `_test.go` file next to it.
 
 1. **Sizes are decimal** (1 GB = 1,000,000,000 bytes), like Finder and most disk labels. Decided on 2026-12-24.
 2. **Confirm the repository's top folder** after an empty result, and **turn off `core.fsmonitor`**. Both close holes found while building task 2. Decided on 2026-12-24.
+3. **P1 covers bare repositories and `.git` in any letter case.** Build folders where a tool caches a bare clone are skipped as a result. Decided on 2026-12-24.
