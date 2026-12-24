@@ -76,7 +76,7 @@ Each `.go` file except `main.go` has a `_test.go` file next to it.
     - Skills: `golang-context`, `golang-security`, `golang-error-handling`
     - Verify: `go test -race ./internal/scanner/...` passes
 
-- [ ] Task 6: Table output
+- [x] Task 6: Table output
     - What: two groups, `~` for the home folder, escaped control characters, and a clear message when nothing is found.
     - Files: `internal/output/table.go`, `internal/output/table_test.go`
     - Skills: `golang-cli`, `golang-testing`
