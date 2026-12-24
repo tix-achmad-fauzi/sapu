@@ -1,6 +1,6 @@
 # Plan, phase 3: multi-module projects
 
-Status: draft, waiting for approval. Needs v2. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
+Status: approved on 2026-12-24. Needs v2. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
 
 ## Summary
 
@@ -120,6 +120,6 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
     - Tested in: Task 5
     - How: `TestNoNetworkImports`
 
-## Open questions
+## Decisions
 
-1. **Is the grouped layout in TECH.md what you want?** The PRD shows a tree to explain the idea, not the command's output.
+1. **The grouped layout in TECH.md is approved.** Decided on 2026-12-24.

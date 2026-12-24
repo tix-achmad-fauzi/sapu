@@ -99,6 +99,6 @@ A test lists the direct imports of `sapu`'s own packages and fails on `net` or a
 
 Only files that can declare a root are read, once each. Run the v2 benchmark again.
 
-## Open questions
+## Decisions
 
-Listed in [PLAN.md](PLAN.md#open-questions).
+Listed in [PLAN.md](PLAN.md#decisions).
