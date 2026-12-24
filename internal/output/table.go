@@ -2,6 +2,7 @@
 package output
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -17,15 +19,17 @@ import (
 
 const nothingFound = "No build output or dependency folders found.\n"
 
-// Table writes the folders to w in two groups, build output and dependencies,
-// each sorted by path. A group without folders is left out. Paths below home
-// start with "~"; an empty home shortens nothing.
-func Table(w io.Writer, folders []scanner.Folder, home string) error {
+// Table writes the folders to w. Those that may be deleted are in two groups,
+// build output and dependencies, each with its total. The rest follow under
+// "SKIPPED" with their reason. Every group lists the largest first, then by
+// path, and is left out when empty. Ages are counted back from now. Paths below
+// home start with "~"; an empty home shortens nothing.
+func Table(w io.Writer, folders []scanner.Folder, home string, now time.Time) error {
 	table := tabwriter.NewWriter(w, 10, 0, 3, ' ', 0)
 
 	// The tab writer passes some lines on at once and holds others back until
 	// Flush, so both calls can report a failed write.
-	if _, err := io.WriteString(table, render(folders, home)); err != nil {
+	if _, err := io.WriteString(table, render(folders, home, now)); err != nil {
 		return fmt.Errorf("writing table: %w", err)
 	}
 
@@ -37,45 +41,86 @@ func Table(w io.Writer, folders []scanner.Folder, home string) error {
 }
 
 // render returns the table with its columns separated by tabs.
-func render(folders []scanner.Folder, home string) string {
+func render(folders []scanner.Folder, home string, now time.Time) string {
 	if len(folders) == 0 {
 		return nothingFound
 	}
 
-	groups := []struct {
-		heading string
-		kind    scanner.Kind
-	}{
-		{heading: "BUILD OUTPUT", kind: scanner.KindBuild},
-		{heading: "DEPENDENCIES (kept unless you choose to delete them)", kind: scanner.KindDependency},
+	sorted := slices.SortedFunc(slices.Values(folders), func(a, b scanner.Folder) int {
+		return cmp.Or(cmp.Compare(b.Size, a.Size), strings.Compare(a.Path, b.Path))
+	})
+
+	// Only a folder that is marked eligible is listed as deletable.
+	var eligible, skipped []scanner.Folder
+
+	for _, folder := range sorted {
+		if folder.Status == scanner.StatusEligible {
+			eligible = append(eligible, folder)
+		} else {
+			skipped = append(skipped, folder)
+		}
 	}
 
-	var parts []string
-
-	for _, group := range groups {
-		rows := slices.DeleteFunc(slices.Clone(folders), func(f scanner.Folder) bool {
-			return f.Kind != group.kind
-		})
-		if len(rows) == 0 {
-			continue
-		}
-
-		slices.SortFunc(rows, func(a, b scanner.Folder) int {
-			return strings.Compare(a.Path, b.Path)
-		})
-
-		var part strings.Builder
-
-		part.WriteString(group.heading + "\nTYPE\tPATH\n")
-
-		for _, row := range rows {
-			part.WriteString(Escape(row.Types[0]) + "\t" + Escape(shorten(row.Path, home)) + "\n")
-		}
-
-		parts = append(parts, part.String())
+	parts := []string{
+		renderGroup("BUILD OUTPUT", ofKind(eligible, scanner.KindBuild), home, now),
+		renderGroup("DEPENDENCIES (kept unless you choose to delete them)",
+			ofKind(eligible, scanner.KindDependency), home, now),
+		renderSkipped(skipped, home),
 	}
 
-	return strings.Join(parts, "\n")
+	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), "\n")
+}
+
+// ofKind returns the folders of one kind, in the order given.
+func ofKind(folders []scanner.Folder, kind scanner.Kind) []scanner.Folder {
+	return slices.DeleteFunc(slices.Clone(folders), func(f scanner.Folder) bool {
+		return f.Kind != kind
+	})
+}
+
+// renderGroup returns the rows of one group and their total, or "" without rows.
+func renderGroup(heading string, rows []scanner.Folder, home string, now time.Time) string {
+	if len(rows) == 0 {
+		return ""
+	}
+
+	var (
+		part  strings.Builder
+		total int64
+	)
+
+	part.WriteString(heading + "\nTYPE\tSIZE\tLAST CHANGED\tPATH\n")
+
+	for _, row := range rows {
+		total += row.Size
+		part.WriteString(strings.Join([]string{
+			Escape(row.Types[0]),
+			formatSize(row.Size),
+			formatAge(row.LastChanged, now),
+			Escape(shorten(row.Path, home)),
+		}, "\t") + "\n")
+	}
+
+	part.WriteString("TOTAL\t" + formatSize(total) + "\n")
+
+	return part.String()
+}
+
+// renderSkipped returns the folders that are kept and why, or "" without any.
+func renderSkipped(rows []scanner.Folder, home string) string {
+	if len(rows) == 0 {
+		return ""
+	}
+
+	var part strings.Builder
+
+	part.WriteString("SKIPPED\n")
+
+	for _, row := range rows {
+		part.WriteString(Escape(shorten(row.Path, home)) + "\t" + Escape(row.Reason.Message) + "\n")
+	}
+
+	return part.String()
 }
 
 // shorten replaces home at the start of path with "~". It compares whole path

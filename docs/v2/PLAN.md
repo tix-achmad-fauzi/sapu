@@ -79,7 +79,7 @@ Each has a `_test.go` file next to it.
     - Skills: `golang-security`, `golang-error-handling`
     - Verify: `go test -race ./internal/store/...` passes
 
-- [ ] Task 6: Complete the table
+- [x] Task 6: Complete the table
     - What: size and age columns, sorting, totals and the "SKIPPED" group.
     - Files: `internal/output/table.go`, `table_test.go`, `format.go`, `format_test.go` (same folder)
     - Skills: `golang-cli`, `golang-testing`

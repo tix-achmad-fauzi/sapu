@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -94,14 +95,17 @@ func execute(ctx context.Context, args ...string) run {
 	return run{code: code, stdout: stdout.String(), stderr: stderr.String()}
 }
 
-// rows returns the type and path of every table row.
+// columnGap separates the columns of the table.
+var columnGap = regexp.MustCompile(` {3,}`)
+
+// rows returns the type and path of every folder listed as deletable.
 func rows(stdout string) []string {
 	var found []string
 
 	for line := range strings.SplitSeq(stdout, "\n") {
-		name, path, ok := strings.Cut(line, " ")
-		if ok && name != "TYPE" && name != "BUILD" && name != "DEPENDENCIES" && name != "No" {
-			found = append(found, name+" "+strings.TrimLeft(path, " "))
+		// TYPE, SIZE, LAST CHANGED and PATH.
+		if cells := columnGap.Split(line, -1); len(cells) == 4 && cells[0] != "TYPE" {
+			found = append(found, cells[0]+" "+cells[3])
 		}
 	}
 
@@ -154,8 +158,8 @@ func TestExecute_scan(t *testing.T) {
 	}
 }
 
-// A folder of several types is kept when any of them is selected, and stays in
-// the more cautious group.
+// A folder of several types is listed when any of them is selected, and stays as
+// cautious as the strictest of them.
 func TestExecute_scanTypeOfSharedFolder(t *testing.T) {
 	t.Parallel()
 
@@ -168,8 +172,8 @@ func TestExecute_scanTypeOfSharedFolder(t *testing.T) {
 			got := execute(t.Context(), "scan", root, "--type", name)
 
 			require.Equal(t, 0, got.code, got.stderr)
-			assert.Contains(t, got.stdout, "DEPENDENCIES")
-			assert.Equal(t, []string{"php " + filepath.Join(root, "vendor")}, rows(got.stdout))
+			assert.Equal(t, "SKIPPED\n"+filepath.Join(root, "vendor")+
+				"   outside Git, and one of `php`, `go` has no fixed output folder\n", got.stdout)
 		})
 	}
 }

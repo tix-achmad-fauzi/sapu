@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -60,7 +61,7 @@ func runScan(cmd *cobra.Command, args, values []string) error {
 		return err
 	}
 
-	if err := output.Table(cmd.OutOrStdout(), result.Folders, homeDir()); err != nil {
+	if err := output.Table(cmd.OutOrStdout(), result.Folders, homeDir(), time.Now()); err != nil {
 		return err
 	}
 
