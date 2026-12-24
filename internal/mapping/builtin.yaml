@@ -1,0 +1,103 @@
+# Built-in mappings, from the table in docs/PRD.md. The order is the order in
+# which a folder's types are listed.
+mappings:
+  - name: maven
+    markers: ["pom.xml"]
+    outputs: ["target"]
+    dependencies: []
+    require_git: false
+  - name: gradle
+    markers: ["build.gradle", "build.gradle.kts"]
+    outputs: ["build"]
+    dependencies: []
+    require_git: false
+  - name: rust
+    markers: ["Cargo.toml"]
+    outputs: ["target"]
+    dependencies: []
+    require_git: false
+  - name: dotnet
+    markers: ["*.csproj", "*.fsproj"]
+    outputs: ["bin", "obj"]
+    dependencies: []
+    require_git: false
+  - name: zig
+    markers: ["build.zig"]
+    outputs: ["zig-out", ".zig-cache", "zig-cache"]
+    dependencies: ["zig-pkg"]
+    require_git: false
+  - name: nextjs
+    markers: ["next.config.*"]
+    outputs: [".next", "out"]
+    dependencies: []
+    require_git: false
+  - name: nuxt
+    markers: ["nuxt.config.*"]
+    outputs: [".nuxt", ".output"]
+    dependencies: []
+    require_git: false
+  - name: vite
+    markers: ["vite.config.*"]
+    outputs: ["dist"]
+    dependencies: []
+    require_git: false
+  - name: angular
+    markers: ["angular.json"]
+    outputs: ["dist"]
+    dependencies: []
+    require_git: false
+  - name: laravel
+    markers: ["artisan"]
+    outputs: ["public/build"]
+    dependencies: []
+    require_git: false
+  - name: flutter
+    markers: ["pubspec.yaml"]
+    outputs: ["build"]
+    dependencies: []
+    require_git: false
+  - name: python
+    markers: ["pyproject.toml", "setup.py"]
+    outputs: ["build", "dist"]
+    dependencies: [".venv", "venv"]
+    require_git: false
+  - name: node
+    markers: ["package.json"]
+    outputs: []
+    dependencies: ["node_modules"]
+    require_git: false
+  - name: php
+    markers: ["composer.json"]
+    outputs: []
+    dependencies: ["vendor"]
+    require_git: false
+  - name: go
+    markers: ["go.mod"]
+    outputs: ["bin", "dist"]
+    dependencies: ["vendor"]
+    require_git: true
+  - name: cmake
+    markers: ["CMakeLists.txt"]
+    outputs: ["build", "cmake-build-*"]
+    dependencies: []
+    require_git: true
+  - name: meson
+    markers: ["meson.build"]
+    outputs: ["build", "builddir"]
+    dependencies: []
+    require_git: true
+  - name: make
+    markers: ["Makefile"]
+    outputs: ["build", "obj"]
+    dependencies: []
+    require_git: true
+  - name: vcpkg
+    markers: ["vcpkg.json"]
+    outputs: []
+    dependencies: ["vcpkg_installed"]
+    require_git: false
+  - name: odin
+    markers: ["ols.json", "*.odin"]
+    outputs: ["build", "bin"]
+    dependencies: []
+    require_git: true
