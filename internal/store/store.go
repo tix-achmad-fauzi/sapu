@@ -1,0 +1,293 @@
+// Package store saves the last scan and loads it again.
+//
+// The saved scan only informs. It is never permission to delete anything.
+package store
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/tix-achmad-fauzi/sapu/internal/scanner"
+)
+
+const (
+	folderName = "sapu"
+	fileName   = "last-scan.json"
+	// formatVersion changes when an older sapu could no longer read the file.
+	formatVersion = 1
+
+	kindBuild      = "build"
+	kindDependency = "dependency"
+)
+
+// ErrNoScan is the error of Load when no scan has been saved.
+var ErrNoScan = errors.New("no saved scan: run `sapu scan` first")
+
+// Scan is the result of one scan, as it is kept between runs.
+type Scan struct {
+	// ScannedAt is when the scan was made.
+	ScannedAt time.Time
+	// Root is the scanned folder.
+	Root string
+	// Types is the type filter of the scan, empty without one.
+	Types []string
+	// Folders are the matches, each with its verdict.
+	Folders []scanner.Folder
+}
+
+// savedScan is the layout of the file.
+type savedScan struct {
+	Version   int           `json:"version"`
+	ScannedAt time.Time     `json:"scanned_at"`
+	Root      string        `json:"root"`
+	Types     []string      `json:"types"`
+	Folders   []savedFolder `json:"folders"`
+}
+
+type savedFolder struct {
+	Path        string         `json:"path"`
+	Module      string         `json:"module"`
+	Types       []string       `json:"types"`
+	Kind        string         `json:"kind"`
+	RequiresGit bool           `json:"requires_git"`
+	Size        int64          `json:"size"`
+	LastChanged time.Time      `json:"last_changed"`
+	Status      scanner.Status `json:"status"`
+	Reason      *savedReason   `json:"reason"`
+}
+
+type savedReason struct {
+	Code    scanner.ReasonCode `json:"code"`
+	Message string             `json:"message"`
+}
+
+// Save replaces the saved scan below the user's cache folder cacheDir. On an
+// error the scan saved before is left as it was.
+func Save(cacheDir string, scan Scan) error {
+	path, err := scanPath(cacheDir)
+	if err != nil {
+		return fmt.Errorf("saving the scan: %w", err)
+	}
+
+	data, err := encode(scan)
+	if err != nil {
+		return fmt.Errorf("saving the scan: %w", err)
+	}
+
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("saving the scan: %w", err)
+	}
+
+	// MkdirAll leaves the permissions of an existing folder as they are.
+	if err := os.Chmod(dir, 0o700); err != nil { //nolint:gosec // a folder needs the execute bit
+		return fmt.Errorf("saving the scan: %w", err)
+	}
+
+	if err := replace(path, data); err != nil {
+		return fmt.Errorf("saving the scan: %w", err)
+	}
+
+	return nil
+}
+
+// Load reads the saved scan below the user's cache folder cacheDir. It fails with
+// ErrNoScan when there is none.
+func Load(cacheDir string) (Scan, error) {
+	path, err := scanPath(cacheDir)
+	if err != nil {
+		return Scan{}, fmt.Errorf("loading the scan: %w", err)
+	}
+
+	data, err := os.ReadFile(path) //nolint:gosec // the path is fixed below the cache folder
+	if errors.Is(err, fs.ErrNotExist) {
+		return Scan{}, ErrNoScan
+	}
+
+	var scan Scan
+	if err == nil {
+		scan, err = decode(data)
+	}
+
+	if err != nil {
+		return Scan{}, fmt.Errorf("loading the scan from %s: %w; run `sapu scan` again", path, err)
+	}
+
+	return scan, nil
+}
+
+// scanPath is the path of the saved scan.
+func scanPath(cacheDir string) (string, error) {
+	// An empty folder would mean one below the current folder.
+	if cacheDir == "" {
+		return "", errors.New("no cache folder")
+	}
+
+	return filepath.Join(cacheDir, folderName, fileName), nil
+}
+
+// replace writes data to a temporary file next to path and renames it over path,
+// so that path never holds half a scan.
+func replace(path string, data []byte) (err error) {
+	// The file is created with permission 0600.
+	file, err := os.CreateTemp(filepath.Dir(path), fileName+".*.tmp")
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, os.Remove(file.Name()))
+		}
+	}()
+
+	_, writeErr := file.Write(data)
+	if err := errors.Join(writeErr, file.Sync(), file.Close()); err != nil {
+		return err
+	}
+
+	return os.Rename(file.Name(), path)
+}
+
+// encode returns the file's content. It refuses a scan that decode would.
+func encode(scan Scan) ([]byte, error) {
+	saved := savedScan{
+		Version:   formatVersion,
+		ScannedAt: scan.ScannedAt.UTC(),
+		Root:      scan.Root,
+		// Never nil, so that an empty list is written as [].
+		Types:   append([]string{}, scan.Types...),
+		Folders: make([]savedFolder, 0, len(scan.Folders)),
+	}
+
+	for _, folder := range scan.Folders {
+		saved.Folders = append(saved.Folders, toSaved(folder))
+	}
+
+	if err := saved.check(); err != nil {
+		return nil, err
+	}
+
+	return json.MarshalIndent(saved, "", "  ")
+}
+
+// decode reads the content of the file.
+func decode(data []byte) (Scan, error) {
+	// The version is read first: another version may have other field types.
+	var header struct {
+		Version int `json:"version"`
+	}
+	if err := json.Unmarshal(data, &header); err != nil {
+		return Scan{}, fmt.Errorf("the file is damaged: %w", err)
+	}
+
+	if header.Version != formatVersion {
+		return Scan{}, fmt.Errorf("format version %d is not supported", header.Version)
+	}
+
+	var saved savedScan
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return Scan{}, fmt.Errorf("the file is damaged: %w", err)
+	}
+
+	if err := saved.check(); err != nil {
+		return Scan{}, fmt.Errorf("the file is damaged: %w", err)
+	}
+
+	scan := Scan{ScannedAt: saved.ScannedAt, Root: saved.Root, Types: append([]string(nil), saved.Types...)}
+	for _, folder := range saved.Folders {
+		scan.Folders = append(scan.Folders, folder.folder())
+	}
+
+	return scan, nil
+}
+
+// check reports the first thing missing from a scan that its readers rely on.
+func (s savedScan) check() error {
+	switch {
+	case s.Root == "":
+		return errors.New("the scanned folder is missing")
+	case s.ScannedAt.IsZero():
+		return errors.New("the time of the scan is missing")
+	}
+
+	for _, folder := range s.Folders {
+		if err := folder.check(); err != nil {
+			return fmt.Errorf("folder %q: %w", folder.Path, err)
+		}
+	}
+
+	return nil
+}
+
+func (f savedFolder) check() error {
+	switch {
+	case f.Path == "":
+		return errors.New("no path")
+	case len(f.Types) == 0:
+		return errors.New("no type")
+	case f.Kind != kindBuild && f.Kind != kindDependency:
+		return fmt.Errorf("unknown kind %q", f.Kind)
+	case f.Status == scanner.StatusEligible && f.Reason == nil:
+		return nil
+	case f.Status == scanner.StatusSkipped && f.Reason != nil:
+		return nil
+	default:
+		return fmt.Errorf("status %q does not fit its reason", f.Status)
+	}
+}
+
+func toSaved(f scanner.Folder) savedFolder {
+	saved := savedFolder{
+		Path:        f.Path,
+		Module:      f.Module,
+		Types:       f.Types,
+		RequiresGit: f.RequiresGit,
+		Size:        f.Size,
+		LastChanged: f.LastChanged.UTC(),
+		Status:      f.Status,
+	}
+
+	// Any other kind stays empty, which check refuses.
+	switch f.Kind {
+	case scanner.KindBuild:
+		saved.Kind = kindBuild
+	case scanner.KindDependency:
+		saved.Kind = kindDependency
+	}
+
+	if f.Reason != (scanner.Reason{}) {
+		saved.Reason = &savedReason{Code: f.Reason.Code, Message: f.Reason.Message}
+	}
+
+	return saved
+}
+
+// folder turns a checked entry back into a folder.
+func (f savedFolder) folder() scanner.Folder {
+	folder := scanner.Folder{
+		Path:        f.Path,
+		Module:      f.Module,
+		Types:       f.Types,
+		Kind:        scanner.KindBuild,
+		RequiresGit: f.RequiresGit,
+		Size:        f.Size,
+		LastChanged: f.LastChanged,
+		Status:      f.Status,
+	}
+
+	if f.Kind == kindDependency {
+		folder.Kind = scanner.KindDependency
+	}
+
+	if f.Reason != nil {
+		folder.Reason = scanner.Reason{Code: f.Reason.Code, Message: f.Reason.Message}
+	}
+
+	return folder
+}

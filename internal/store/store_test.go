@@ -1,0 +1,367 @@
+package store
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/tix-achmad-fauzi/sapu/internal/scanner"
+)
+
+var scannedAt = time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
+
+// sample has one folder of each kind and status.
+func sample() Scan {
+	return Scan{
+		ScannedAt: scannedAt,
+		Root:      "/home/me/projects",
+		Types:     []string{"rust", "node"},
+		Folders: []scanner.Folder{
+			{
+				Path:        "/home/me/projects/parser/target",
+				Module:      "/home/me/projects/parser",
+				Types:       []string{"rust"},
+				Kind:        scanner.KindBuild,
+				Size:        3_800_000_000,
+				LastChanged: time.Date(2026, 4, 20, 8, 0, 0, 0, time.UTC),
+				Status:      scanner.StatusEligible,
+			},
+			{
+				Path:        "/home/me/projects/web/node_modules",
+				Module:      "/home/me/projects/web",
+				Types:       []string{"node"},
+				Kind:        scanner.KindDependency,
+				RequiresGit: true,
+				Status:      scanner.StatusSkipped,
+				Reason:      scanner.Reason{Code: scanner.ReasonTracked, Message: "contains files tracked by Git"},
+			},
+		},
+	}
+}
+
+const sampleJSON = `{
+  "version": 1,
+  "scanned_at": "2026-12-24T10:00:00Z",
+  "root": "/home/me/projects",
+  "types": ["rust", "node"],
+  "folders": [
+    {
+      "path": "/home/me/projects/parser/target",
+      "module": "/home/me/projects/parser",
+      "types": ["rust"],
+      "kind": "build",
+      "requires_git": false,
+      "size": 3800000000,
+      "last_changed": "2026-04-20T08:00:00Z",
+      "status": "eligible",
+      "reason": null
+    },
+    {
+      "path": "/home/me/projects/web/node_modules",
+      "module": "/home/me/projects/web",
+      "types": ["node"],
+      "kind": "dependency",
+      "requires_git": true,
+      "size": 0,
+      "last_changed": "0001-01-01T00:00:00Z",
+      "status": "skipped",
+      "reason": {"code": "tracked", "message": "contains files tracked by Git"}
+    }
+  ]
+}`
+
+// savedFile is where the scan is kept below cacheDir.
+func savedFile(cacheDir string) string {
+	return filepath.Join(cacheDir, "sapu", "last-scan.json")
+}
+
+// write puts content where the saved scan is expected.
+func write(t *testing.T, cacheDir, content string) {
+	t.Helper()
+
+	require.NoError(t, os.MkdirAll(filepath.Dir(savedFile(cacheDir)), 0o700))
+	require.NoError(t, os.WriteFile(savedFile(cacheDir), []byte(content), 0o600))
+}
+
+// assertOnlyScan checks that no temporary file was left behind.
+func assertOnlyScan(t *testing.T, cacheDir string) {
+	t.Helper()
+
+	entries, err := os.ReadDir(filepath.Join(cacheDir, "sapu"))
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	assert.Equal(t, "last-scan.json", entries[0].Name())
+}
+
+func TestSave(t *testing.T) {
+	t.Parallel()
+
+	t.Run("writes the documented layout", func(t *testing.T) {
+		t.Parallel()
+
+		// The cache folder itself may not exist yet.
+		cacheDir := filepath.Join(t.TempDir(), "cache")
+
+		require.NoError(t, Save(cacheDir, sample()))
+
+		data, err := os.ReadFile(savedFile(cacheDir))
+		require.NoError(t, err)
+		assert.JSONEq(t, sampleJSON, string(data))
+		assertOnlyScan(t, cacheDir)
+	})
+
+	t.Run("writes empty lists, and times in UTC", func(t *testing.T) {
+		t.Parallel()
+
+		cacheDir := t.TempDir()
+		at := scannedAt.In(time.FixedZone("WIB", 7*60*60))
+
+		require.NoError(t, Save(cacheDir, Scan{ScannedAt: at, Root: "/r"}))
+
+		data, err := os.ReadFile(savedFile(cacheDir))
+		require.NoError(t, err)
+		assert.JSONEq(t,
+			`{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "types": [], "folders": []}`,
+			string(data))
+	})
+
+	t.Run("replaces the scan saved before", func(t *testing.T) {
+		t.Parallel()
+
+		cacheDir := t.TempDir()
+		require.NoError(t, Save(cacheDir, sample()))
+
+		next := Scan{ScannedAt: scannedAt.Add(time.Hour), Root: "/other"}
+		require.NoError(t, Save(cacheDir, next))
+
+		got, err := Load(cacheDir)
+		require.NoError(t, err)
+		assert.Equal(t, next, got)
+		assertOnlyScan(t, cacheDir)
+	})
+
+	t.Run("keeps the folder and file private", func(t *testing.T) {
+		t.Parallel()
+
+		if runtime.GOOS == "windows" {
+			t.Skip("Windows has no permission bits")
+		}
+
+		cacheDir := t.TempDir()
+		dir := filepath.Join(cacheDir, "sapu")
+		require.NoError(t, os.Mkdir(dir, 0o750))
+		require.NoError(t, os.Chmod(dir, 0o755)) //nolint:gosec // the test needs a folder that is too open
+
+		require.NoError(t, Save(cacheDir, sample()))
+
+		info, err := os.Stat(dir)
+		require.NoError(t, err)
+		assert.Equal(t, fs.FileMode(0o700), info.Mode().Perm())
+
+		info, err = os.Stat(savedFile(cacheDir))
+		require.NoError(t, err)
+		assert.Equal(t, fs.FileMode(0o600), info.Mode().Perm())
+	})
+}
+
+func TestSave_refused(t *testing.T) {
+	t.Parallel()
+
+	change := func(edit func(*Scan)) Scan {
+		scan := sample()
+		edit(&scan)
+
+		return scan
+	}
+
+	tests := []struct {
+		name string
+		scan Scan
+		want string
+	}{
+		{name: "no root", scan: change(func(s *Scan) { s.Root = "" }), want: "the scanned folder is missing"},
+		{name: "no time", scan: change(func(s *Scan) { s.ScannedAt = time.Time{} }), want: "the time of the scan is missing"},
+		{name: "no path", scan: change(func(s *Scan) { s.Folders[0].Path = "" }), want: "no path"},
+		{name: "no type", scan: change(func(s *Scan) { s.Folders[0].Types = nil }), want: "no type"},
+		{name: "no kind", scan: change(func(s *Scan) { s.Folders[0].Kind = 0 }), want: `unknown kind ""`},
+		{name: "no verdict", scan: change(func(s *Scan) { s.Folders[0].Status = "" }), want: "does not fit its reason"},
+		{
+			name: "a time that JSON can't hold",
+			scan: change(func(s *Scan) { s.Folders[0].LastChanged = time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC) }),
+			want: "year outside of range",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cacheDir := t.TempDir()
+			require.NoError(t, Save(cacheDir, sample()))
+
+			err := Save(cacheDir, tt.scan)
+
+			require.ErrorContains(t, err, "saving the scan: ")
+			require.ErrorContains(t, err, tt.want)
+
+			kept, err := Load(cacheDir)
+			require.NoError(t, err)
+			assert.Equal(t, sample(), kept)
+		})
+	}
+}
+
+func TestSave_failed(t *testing.T) {
+	t.Parallel()
+
+	t.Run("no cache folder", func(t *testing.T) {
+		t.Parallel()
+
+		require.ErrorContains(t, Save("", sample()), "saving the scan: no cache folder")
+	})
+
+	t.Run("the cache folder is a file", func(t *testing.T) {
+		t.Parallel()
+
+		file := filepath.Join(t.TempDir(), "file")
+		require.NoError(t, os.WriteFile(file, nil, 0o600))
+
+		require.ErrorContains(t, Save(file, sample()), "saving the scan: ")
+	})
+
+	t.Run("the file can't be replaced", func(t *testing.T) {
+		t.Parallel()
+
+		cacheDir := t.TempDir()
+		require.NoError(t, os.MkdirAll(filepath.Join(savedFile(cacheDir), "occupied"), 0o700))
+
+		require.ErrorContains(t, Save(cacheDir, sample()), "saving the scan: ")
+		assertOnlyScan(t, cacheDir)
+	})
+
+	t.Run("no temporary file can be made", func(t *testing.T) {
+		t.Parallel()
+
+		err := replace(filepath.Join(t.TempDir(), "gone", "last-scan.json"), nil)
+
+		require.ErrorIs(t, err, fs.ErrNotExist)
+	})
+}
+
+func TestLoad(t *testing.T) {
+	t.Parallel()
+
+	t.Run("returns the saved scan", func(t *testing.T) {
+		t.Parallel()
+
+		cacheDir := t.TempDir()
+		require.NoError(t, Save(cacheDir, sample()))
+
+		got, err := Load(cacheDir)
+
+		require.NoError(t, err)
+		assert.Equal(t, sample(), got)
+	})
+
+	t.Run("reads the documented layout", func(t *testing.T) {
+		t.Parallel()
+
+		cacheDir := t.TempDir()
+		write(t, cacheDir, sampleJSON)
+
+		got, err := Load(cacheDir)
+
+		require.NoError(t, err)
+		assert.Equal(t, sample(), got)
+	})
+
+	t.Run("nothing saved", func(t *testing.T) {
+		t.Parallel()
+
+		got, err := Load(t.TempDir())
+
+		require.ErrorIs(t, err, ErrNoScan)
+		require.ErrorContains(t, err, "run `sapu scan`")
+		assert.Zero(t, got)
+	})
+
+	t.Run("no cache folder", func(t *testing.T) {
+		t.Parallel()
+
+		got, err := Load("")
+
+		require.ErrorContains(t, err, "loading the scan: no cache folder")
+		assert.Zero(t, got)
+	})
+
+	t.Run("unreadable file", func(t *testing.T) {
+		t.Parallel()
+
+		cacheDir := t.TempDir()
+		require.NoError(t, os.MkdirAll(savedFile(cacheDir), 0o700))
+
+		got, err := Load(cacheDir)
+
+		require.ErrorContains(t, err, "run `sapu scan` again")
+		require.NotErrorIs(t, err, ErrNoScan)
+		assert.Zero(t, got)
+	})
+}
+
+func TestLoad_rejected(t *testing.T) {
+	t.Parallel()
+
+	const (
+		head  = `{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "folders": [`
+		entry = `"path": "/r/target", "types": ["rust"], "kind": "build"`
+		why   = `"reason": {"code": "tracked", "message": "m"}`
+	)
+
+	tests := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{name: "empty file", content: "", want: "the file is damaged"},
+		{name: "cut short", content: sampleJSON[:100], want: "the file is damaged"},
+		{name: "trailing data", content: sampleJSON + "}", want: "the file is damaged"},
+		{name: "no version", content: `null`, want: "format version 0 is not supported"},
+		{name: "newer version", content: `{"version": 2, "folders": {}}`, want: "format version 2 is not supported"},
+		{name: "wrong field type", content: `{"version": 1, "folders": {}}`, want: "the file is damaged"},
+		{name: "nothing but a version", content: `{"version": 1}`, want: "the scanned folder is missing"},
+		{name: "unknown kind", content: head + `{"path": "/r/x", "types": ["a"], "kind": "cache"}]}`, want: "unknown kind"},
+		{name: "no status", content: head + `{` + entry + `}]}`, want: "does not fit its reason"},
+		{
+			name:    "eligible with a reason",
+			content: head + `{` + entry + `, "status": "eligible", ` + why + `}]}`,
+			want:    "does not fit its reason",
+		},
+		{
+			name:    "skipped without a reason",
+			content: head + `{` + entry + `, "status": "skipped", "reason": null}]}`,
+			want:    "does not fit its reason",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cacheDir := t.TempDir()
+			write(t, cacheDir, tt.content)
+
+			got, err := Load(cacheDir)
+
+			require.ErrorContains(t, err, tt.want)
+			require.ErrorContains(t, err, savedFile(cacheDir))
+			require.ErrorContains(t, err, "run `sapu scan` again")
+			assert.Zero(t, got)
+		})
+	}
+}
