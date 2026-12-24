@@ -109,3 +109,4 @@ Nothing here contradicts the source PRD. TECH.md adds stricter mapping checks th
 
 1. **Should `--yes` with `--dry-run` be allowed?** Default: yes. The preview wins and nothing is deleted.
 2. **Is one combined question right for `--deps` without `--yes`?** Default: yes. The alternative is to keep both questions, which would give `--deps` no effect on its own.
+3. **What should happen when one matched folder lies inside another?** A user mapping with the output `public`, next to Laravel's `public/build`, would list both folders. The built-in mappings can't cause this. Settle it before v5 starts, because it affects what gets deleted. Default: show only the outer folder, and let it take the more cautious rules of both (dependency over build output, Git required over allowed). The alternative is to refuse such a mapping when it is loaded.
