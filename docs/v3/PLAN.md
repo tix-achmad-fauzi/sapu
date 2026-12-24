@@ -50,7 +50,7 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
 
 ## Implementation steps
 
-- [ ] Task 1: Detect project roots
+- [x] Task 1: Detect project roots
     - What: a function that says whether a folder declares a multi-module build, for all six stacks, with the size limit.
     - Files: `internal/scanner/project.go`, `internal/scanner/project_test.go`
     - Skills: `golang-security`, `golang-safety`, `golang-testing`

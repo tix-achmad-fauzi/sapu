@@ -85,6 +85,13 @@ type Folder struct {
 	Path string
 	// Module is the absolute path of the folder holding the marker.
 	Module string
+	// Project is the absolute path of the root project, for display only. It
+	// never decides what may be deleted.
+	Project string
+	// Evidence is the absolute path of the file that proved the type. It is
+	// normally the marker; for a Gradle module without a build file it is the
+	// settings file in a parent folder.
+	Evidence string
 	// Types lists every matching type, in mapping order.
 	Types []string
 	// Kind says whether the folder holds build output or dependencies.
