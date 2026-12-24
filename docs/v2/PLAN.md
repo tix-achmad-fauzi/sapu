@@ -1,6 +1,6 @@
 # Plan, phase 2: Git check, sizes and saved scan
 
-Status: draft, waiting for approval. Needs v1. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
+Status: approved on 2026-12-24. Needs v1. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
 
 ## Summary
 
@@ -42,20 +42,20 @@ Each has a `_test.go` file next to it.
 
 | Rule | How it is kept |
 | --- | --- |
-| Git guarantee | The exact command, from the module's folder; any output or error means skip |
+| Git guarantee | The exact command, from the module's folder, then the top folder is confirmed; any other output or error means skip |
 | Outside Git | Types that require Git are skipped |
 | Stay inside the path | Measuring never follows links |
 | No network calls | `git ls-files` works locally |
 
 ## Implementation steps
 
-- [ ] Task 1: Inspect a folder
+- [x] Task 1: Inspect a folder
     - What: one walk returning size, newest change and the first nested `.git`, without following links.
     - Files: `internal/scanner/inspect.go`, `internal/scanner/inspect_test.go`
     - Skills: `golang-safety`, `golang-context`, `golang-testing`
     - Verify: `go test -race -run TestInspect ./internal/scanner/...` passes
 
-- [ ] Task 2: Run the Git check
+- [x] Task 2: Run the Git check
     - What: find the enclosing repository and run the command with the environment, time limit and early stop from TECH.md.
     - Files: `internal/cleaner/git.go`, `internal/cleaner/git_test.go`
     - Skills: `golang-security`, `golang-context`, `golang-error-handling`
@@ -73,7 +73,7 @@ Each has a `_test.go` file next to it.
     - Skills: `golang-concurrency`, `golang-context`
     - Verify: `go test -race -count=10 ./internal/scanner/...` passes, including a cancellation case
 
-- [ ] Task 5: Save and load the scan
+- [x] Task 5: Save and load the scan
     - What: the versioned JSON file, replaced atomically, with clear errors for missing, damaged and unknown versions.
     - Files: `internal/store/store.go`, `internal/store/store_test.go`
     - Skills: `golang-security`, `golang-error-handling`
@@ -138,6 +138,7 @@ Each has a `_test.go` file next to it.
     - Tested in: Task 8
     - How: `BenchmarkScan200`, with the machine and result recorded in this file
 
-## Open questions
+## Decisions
 
-1. **Decimal or binary sizes?** Default: decimal, like Finder and most disk labels.
+1. **Sizes are decimal** (1 GB = 1,000,000,000 bytes), like Finder and most disk labels. Decided on 2026-12-24.
+2. **Confirm the repository's top folder** after an empty result, and **turn off `core.fsmonitor`**. Both close holes found while building task 2. Decided on 2026-12-24.

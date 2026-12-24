@@ -36,10 +36,10 @@ Checks run in this order. The first failure decides, and any doubt means skip.
 3. **Inside Git:** run, from the module's folder:
 
    ```
-   git ls-files --cached --others --exclude-standard -- <folder>
+   git -c core.fsmonitor= ls-files --cached --others --exclude-standard -- <folder>
    ```
 
-   Only a successful exit with nothing on stdout **and nothing on stderr** passes.
+   Only a successful exit with nothing on stdout **and nothing on stderr** passes. Then `git rev-parse --show-toplevel` must name the folder found in step 1. Anything else means skip.
 4. **Nested repository (P1):** skip if any entry named `.git`, file or folder, exists at any depth inside the matched folder.
 5. **Unreadable content:** skip if any part of the folder can't be read.
 
@@ -51,6 +51,8 @@ Checks run in this order. The first failure decides, and any doubt means skip.
 | Unreadable folder | **Exit 0, empty stdout**, warning on stderr | stderr must count as output |
 | Ignored folder holding a repository with commits | **Exit 0, empty stdout** | P1 needs its own check |
 | `GIT_DIR` set to a repository that ignores everything | **Exit 0, empty stdout** for an unignored file | Inherited variables must be removed |
+| `core.worktree` set to another folder | **Exit 0, empty stdout** for an unignored file | The top folder must be confirmed. `--is-inside-work-tree` isn't enough: it says `true` when the setting names a parent |
+| `core.fsmonitor` set to a program | `ls-files` runs the program | Turn it off with `-c core.fsmonitor=` |
 | Broken `.git` file | Exit 128 | Skip |
 | Module inside an ignored parent folder | Exit 0, empty | Passes, as the PRD's rule says |
 
@@ -146,6 +148,6 @@ SKIPPED
 - On Windows, a running program can lock files; reading sizes usually still works.
 - Permission tests don't apply on Windows or as root.
 
-## Open questions
+## Decisions
 
-Listed in [PLAN.md](PLAN.md#open-questions).
+Listed in [PLAN.md](PLAN.md#decisions).

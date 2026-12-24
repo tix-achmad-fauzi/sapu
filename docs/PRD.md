@@ -259,10 +259,12 @@ One Go binary with the built-in mappings compiled in, so there is nothing else t
 One command covers both halves of the guarantee, because it lists tracked files and any untracked files that Git doesn’t ignore:
 
 ```
-git ls-files --cached --others --exclude-standard -- <folder>
+git -c core.fsmonitor= ls-files --cached --others --exclude-standard -- <folder>
 ```
 
 It runs from the module’s own folder, so a nested Git repository uses its own ignore rules. Empty output with a successful exit means the folder is safe to delete. Any output, or any error, means it is skipped.
+
+Two protections were added on 2026-12-24, after tests showed the need. `-c core.fsmonitor=` stops a repository’s own configuration from running a program during the check. After an empty result, `git rev-parse --show-toplevel` must name the folder that holds the project’s `.git`; otherwise the folder is skipped, because a repository whose `core.worktree` points elsewhere lists nothing here.
 
 ### Go choices
 
