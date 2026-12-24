@@ -2,6 +2,7 @@
 package scanner
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/tix-achmad-fauzi/sapu/internal/mapping"
 )
@@ -27,6 +29,56 @@ const (
 	KindDependency
 )
 
+// Status says whether a matched folder may be deleted.
+type Status string
+
+const (
+	// StatusEligible is a folder that passed every safety check.
+	StatusEligible Status = "eligible"
+	// StatusSkipped is a folder that is kept, for the reason given with it.
+	StatusSkipped Status = "skipped"
+)
+
+// ReasonCode names why a folder is skipped.
+type ReasonCode string
+
+const (
+	// ReasonNotIgnored is a folder holding files that Git does not ignore.
+	ReasonNotIgnored ReasonCode = "not-ignored"
+	// ReasonTracked is a folder holding files tracked by Git.
+	ReasonTracked ReasonCode = "tracked"
+	// ReasonGitFailed is a Git check that did not succeed.
+	ReasonGitFailed ReasonCode = "git-failed"
+	// ReasonGitMissing is a folder in a Git project when Git is not installed.
+	ReasonGitMissing ReasonCode = "git-missing"
+	// ReasonRequiresGit is a folder outside Git whose type requires Git.
+	ReasonRequiresGit ReasonCode = "requires-git"
+	// ReasonNestedRepo is a folder that contains another Git repository.
+	ReasonNestedRepo ReasonCode = "nested-repo"
+	// ReasonUnreadable is a folder that can't be read completely.
+	ReasonUnreadable ReasonCode = "unreadable"
+)
+
+// Reason explains why a folder is skipped. The zero value means no reason.
+type Reason struct {
+	Code    ReasonCode
+	Message string
+}
+
+// Verdict is what a Checker finds out about a folder. It carries the size and
+// date too, so that one walk serves both the safety check and the measuring.
+type Verdict struct {
+	Status      Status
+	Reason      Reason
+	Size        int64
+	LastChanged time.Time
+}
+
+// Checker decides whether a matched folder may be deleted.
+type Checker interface {
+	Check(ctx context.Context, f Folder) (Verdict, error)
+}
+
 // Folder is one matched folder.
 type Folder struct {
 	// Path is the absolute path of the matched folder.
@@ -39,6 +91,14 @@ type Folder struct {
 	Kind Kind
 	// RequiresGit marks a folder that may only be deleted in a Git project.
 	RequiresGit bool
+	// Size is the total size of the files inside, in bytes.
+	Size int64
+	// LastChanged is the newest modification time of anything inside.
+	LastChanged time.Time
+	// Status says whether the folder may be deleted.
+	Status Status
+	// Reason says why a skipped folder is kept.
+	Reason Reason
 }
 
 // Problem is a folder that could not be read.
