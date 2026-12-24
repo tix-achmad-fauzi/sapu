@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,6 +32,16 @@ func builtIn(t *testing.T) []mapping.Mapping {
 	require.NoError(t, err)
 
 	return mappings
+}
+
+// eligible is a Checker that accepts every folder.
+var eligible = checkFunc(func(context.Context, Folder) (Verdict, error) {
+	return Verdict{Status: StatusEligible}, nil
+})
+
+// options looks for the folders of mappings and accepts all of them.
+func options(mappings []mapping.Mapping) Options {
+	return Options{Mappings: mappings, Checker: eligible}
 }
 
 // row is a match with its paths relative to the scanned folder.
@@ -139,7 +150,7 @@ func TestScan_tree(t *testing.T) {
 			root := tempDir(t)
 			makeTree(t, root, tt.tree...)
 
-			result, err := Scan(t.Context(), root, builtIn(t))
+			result, err := Scan(t.Context(), root, options(builtIn(t)))
 
 			require.NoError(t, err)
 			assert.Equal(t, root, result.Root)
@@ -188,7 +199,7 @@ func TestScan_merge(t *testing.T) {
 			root := tempDir(t)
 			makeTree(t, root, "outer.txt", "public/inner.txt", "public/build/")
 
-			result, err := Scan(t.Context(), root, tt.mappings)
+			result, err := Scan(t.Context(), root, options(tt.mappings))
 
 			require.NoError(t, err)
 			assert.Equal(t, []Folder{{
@@ -197,6 +208,7 @@ func TestScan_merge(t *testing.T) {
 				Types:       []string{"inner", "outer"},
 				Kind:        tt.kind,
 				RequiresGit: tt.requiresGit,
+				Status:      StatusEligible,
 			}}, result.Folders)
 		})
 	}
@@ -217,7 +229,7 @@ func TestScan_links(t *testing.T) {
 	link(t, base, "root", filepath.Join("root", "sub", "loop"))
 	link(t, base, filepath.Join("outside", "target"), filepath.Join("root", "app", "target"))
 
-	result, err := Scan(t.Context(), root, builtIn(t))
+	result, err := Scan(t.Context(), root, options(builtIn(t)))
 
 	require.NoError(t, err)
 	assert.Empty(t, result.Folders)
@@ -236,7 +248,7 @@ func TestScan_root(t *testing.T) {
 	t.Run("given as a link", func(t *testing.T) {
 		t.Parallel()
 
-		result, err := Scan(t.Context(), filepath.Join(base, "shortcut"), builtIn(t))
+		result, err := Scan(t.Context(), filepath.Join(base, "shortcut"), options(builtIn(t)))
 
 		require.NoError(t, err)
 		assert.Equal(t, project, result.Root)
@@ -246,7 +258,7 @@ func TestScan_root(t *testing.T) {
 	t.Run("given with a trailing separator", func(t *testing.T) {
 		t.Parallel()
 
-		result, err := Scan(t.Context(), project+string(filepath.Separator), builtIn(t))
+		result, err := Scan(t.Context(), project+string(filepath.Separator), options(builtIn(t)))
 
 		require.NoError(t, err)
 		assert.Equal(t, project, result.Root)
@@ -268,7 +280,7 @@ func TestScan_root(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			result, err := Scan(t.Context(), tt.root, builtIn(t))
+			result, err := Scan(t.Context(), tt.root, options(builtIn(t)))
 
 			require.ErrorContains(t, err, tt.wantErr)
 			assert.Zero(t, result)
@@ -285,7 +297,7 @@ func TestScan_relativeRoot(t *testing.T) {
 	makeTree(t, root, "pom.xml", "target/")
 	t.Chdir(root)
 
-	result, err := Scan(t.Context(), ".", builtIn(t))
+	result, err := Scan(t.Context(), ".", options(builtIn(t)))
 
 	require.NoError(t, err)
 	assert.Equal(t, root, result.Root)
@@ -332,7 +344,7 @@ func TestScan_dotDot(t *testing.T) {
 			// Chdir also sets PWD to the path as written, as a shell does.
 			t.Chdir(tt.cwd)
 
-			result, err := Scan(t.Context(), tt.path, builtIn(t))
+			result, err := Scan(t.Context(), tt.path, options(builtIn(t)))
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, result.Root)
@@ -340,7 +352,7 @@ func TestScan_dotDot(t *testing.T) {
 	}
 
 	t.Run("parent of a missing folder", func(t *testing.T) {
-		_, err := Scan(t.Context(), here+sep+"gone"+sep+"..", builtIn(t))
+		_, err := Scan(t.Context(), here+sep+"gone"+sep+"..", options(builtIn(t)))
 
 		require.ErrorIs(t, err, fs.ErrNotExist)
 	})
@@ -356,7 +368,7 @@ func TestScan_removedCurrentFolder(t *testing.T) {
 	t.Chdir(gone)
 	require.NoError(t, os.Remove(gone))
 
-	result, err := Scan(t.Context(), ".", builtIn(t))
+	result, err := Scan(t.Context(), ".", options(builtIn(t)))
 
 	require.ErrorContains(t, err, "resolving .")
 	assert.Zero(t, result)
@@ -374,7 +386,7 @@ func TestScan_forbidden(t *testing.T) {
 		forbid(t, filepath.Join(root, "public"))
 		forbid(t, filepath.Join(root, "locked"))
 
-		result, err := Scan(t.Context(), root, builtIn(t))
+		result, err := Scan(t.Context(), root, options(builtIn(t)))
 
 		require.NoError(t, err)
 		assert.Equal(t, []row{{path: "ok/target", module: "ok", types: []string{"maven"}}}, rows(t, root, result.Folders))
@@ -395,12 +407,138 @@ func TestScan_forbidden(t *testing.T) {
 		require.NoError(t, os.Mkdir(root, 0o750))
 		forbid(t, root)
 
-		result, err := Scan(t.Context(), root, builtIn(t))
+		result, err := Scan(t.Context(), root, options(builtIn(t)))
 
 		require.ErrorIs(t, err, fs.ErrPermission)
 		require.ErrorContains(t, err, "scanning")
 		assert.Zero(t, result)
 	})
+}
+
+func TestScan_checks(t *testing.T) {
+	t.Parallel()
+
+	tree := []string{"pom.xml", "target/", "web/vite.config.ts", "web/package.json", "web/dist/", "web/node_modules/"}
+
+	tests := []struct {
+		name  string
+		types []string
+		want  []string
+	}{
+		{name: "every folder", want: []string{"target", "web/dist", "web/node_modules"}},
+		{name: "only the wanted types are checked", types: []string{"maven", "node"}, want: []string{"target", "web/node_modules"}},
+		{name: "no folder of the type", types: []string{"rust"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := tempDir(t)
+			makeTree(t, root, tree...)
+
+			var (
+				mu      sync.Mutex
+				checked []string
+			)
+
+			opts := options(builtIn(t))
+			opts.Types = tt.types
+			opts.Checker = checkFunc(func(_ context.Context, f Folder) (Verdict, error) {
+				mu.Lock()
+				defer mu.Unlock()
+
+				rel, err := filepath.Rel(root, f.Path)
+				checked = append(checked, filepath.ToSlash(rel))
+
+				return Verdict{Status: StatusEligible, Size: int64(len(f.Path))}, err
+			})
+
+			result, err := Scan(t.Context(), root, opts)
+
+			require.NoError(t, err)
+			assert.Empty(t, result.Problems)
+			assert.ElementsMatch(t, tt.want, checked)
+
+			var found []string
+			for _, row := range rows(t, root, result.Folders) {
+				found = append(found, row.path)
+			}
+
+			assert.Equal(t, tt.want, found)
+
+			for _, folder := range result.Folders {
+				assert.Equal(t, StatusEligible, folder.Status)
+				assert.Equal(t, int64(len(folder.Path)), folder.Size)
+			}
+		})
+	}
+}
+
+func TestScan_problems(t *testing.T) {
+	t.Parallel()
+
+	// The walk fails in "b", the checks of the folders on either side of it.
+	root := tempDir(t)
+	makeTree(t, root, "a/pom.xml", "a/target/", "b/", "c/pom.xml", "c/target/", "d/pom.xml", "d/target/")
+	forbid(t, filepath.Join(root, "b"))
+
+	opts := options(builtIn(t))
+	opts.Checker = checkFunc(func(_ context.Context, f Folder) (Verdict, error) {
+		if filepath.Base(f.Module) == "c" {
+			return Verdict{Status: StatusEligible}, nil
+		}
+
+		return Verdict{}, fs.ErrNotExist
+	})
+
+	result, err := Scan(t.Context(), root, opts)
+
+	require.NoError(t, err)
+	assert.Equal(t, []row{{path: "c/target", module: "c", types: []string{"maven"}}}, rows(t, root, result.Folders))
+
+	var failed []string
+	for _, problem := range result.Problems {
+		failed = append(failed, problem.Path)
+	}
+
+	assert.Equal(t, []string{
+		filepath.Join(root, "a", "target"),
+		filepath.Join(root, "b"),
+		filepath.Join(root, "d", "target"),
+	}, failed)
+}
+
+func TestScan_noChecker(t *testing.T) {
+	t.Parallel()
+
+	result, err := Scan(t.Context(), tempDir(t), Options{Mappings: builtIn(t)})
+
+	require.ErrorContains(t, err, "no checker")
+	assert.Zero(t, result)
+}
+
+func TestScan_cancelledWhileChecking(t *testing.T) {
+	t.Parallel()
+
+	root := tempDir(t)
+	makeTree(t, root, "pom.xml", "target/")
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	opts := options(builtIn(t))
+	opts.Checker = checkFunc(func(ctx context.Context, _ Folder) (Verdict, error) {
+		cancel()
+
+		return Verdict{}, ctx.Err()
+	})
+
+	result, err := Scan(ctx, root, opts)
+
+	require.ErrorIs(t, err, context.Canceled)
+	require.ErrorContains(t, err, "scanning "+root)
+	assert.Zero(t, result)
 }
 
 // countdown is a context that is cancelled after it has been checked a number
@@ -441,7 +579,7 @@ func TestScan_cancelled(t *testing.T) {
 
 			ctx := &countdown{Context: t.Context(), left: tt.left}
 
-			result, err := Scan(ctx, root, builtIn(t))
+			result, err := Scan(ctx, root, options(builtIn(t)))
 
 			require.ErrorIs(t, err, context.Canceled)
 			assert.Zero(t, result)

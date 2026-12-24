@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/tix-achmad-fauzi/sapu/internal/cleaner"
 	"github.com/tix-achmad-fauzi/sapu/internal/mapping"
 	"github.com/tix-achmad-fauzi/sapu/internal/output"
 	"github.com/tix-achmad-fauzi/sapu/internal/scanner"
@@ -50,13 +51,16 @@ func runScan(cmd *cobra.Command, args, values []string) error {
 		}
 	}
 
-	result, err := scanner.Scan(cmd.Context(), path, mappings)
+	result, err := scanner.Scan(cmd.Context(), path, scanner.Options{
+		Mappings: mappings,
+		Types:    types,
+		Checker:  cleaner.New(),
+	})
 	if err != nil {
 		return err
 	}
 
-	folders := scanner.FilterTypes(result.Folders, types)
-	if err := output.Table(cmd.OutOrStdout(), folders, homeDir()); err != nil {
+	if err := output.Table(cmd.OutOrStdout(), result.Folders, homeDir()); err != nil {
 		return err
 	}
 
