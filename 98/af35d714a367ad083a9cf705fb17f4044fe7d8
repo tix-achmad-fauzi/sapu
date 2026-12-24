@@ -1,0 +1,44 @@
+main.go
+  s_999d537d3cb70d::t_eba11451d722af 1-18
+cmd/root.go
+  s_999d537d3cb70d::t_1e245493ed78ed 1-47
+.gitignore
+  s_999d537d3cb70d::t_958991f25a5dde 1-16
+.golangci.yml
+  s_999d537d3cb70d::t_3482b1708f6012 1-151
+cmd/root_test.go
+  s_999d537d3cb70d::t_90f83497da5efe 1-55
+LICENSE
+  s_999d537d3cb70d::t_bc136def46934f 1-21
+go.mod
+  s_999d537d3cb70d::t_3482b1708f6012 3-5,12-14
+  s_454937c55e3267::t_42fd3385bf05b7 6-7,9-11
+  s_454937c55e3267::t_bf448b8d1abfac 8
+  s_454937c55e3267::t_819f7e92a7f343 1-2
+go.sum
+  s_454937c55e3267::t_2bb1f7e6f6e906 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "98af35d714a367ad083a9cf705fb17f4044fe7d8",
+  "prompts": {},
+  "sessions": {
+    "s_454937c55e3267": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "373d1e67-35e6-4ec8-bb17-13ea0f79e299",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_999d537d3cb70d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b65c204-edc0-4077-892f-29fc7c7c06f4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
