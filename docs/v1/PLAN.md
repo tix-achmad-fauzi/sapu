@@ -70,7 +70,7 @@ Each `.go` file except `main.go` has a `_test.go` file next to it.
     - Skills: `golang-structs-interfaces`, `golang-safety`, `golang-testing`
     - Verify: `go test -race -run TestMatch ./internal/scanner/...` passes; every built-in mapping has a case with and without its marker
 
-- [ ] Task 5: Walk the tree
+- [x] Task 5: Walk the tree
     - What: `Scan(ctx, root)` with the walking rules in TECH.md. Unreadable folders become problems; cancellation stops the walk.
     - Files: `internal/scanner/scan.go`, `internal/scanner/scan_test.go`
     - Skills: `golang-context`, `golang-security`, `golang-error-handling`

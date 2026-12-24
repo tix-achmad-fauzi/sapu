@@ -47,57 +47,90 @@ type Problem struct {
 	Err  error
 }
 
-// matcher collects the folders of one module.
+// matcher collects the matches and problems of one or more modules.
 type matcher struct {
-	// listings caches the folders read, so that each is reported only once.
-	listings map[string][]fs.DirEntry
-	found    map[string]*Folder
-	problems []Problem
+	mappings []mapping.Mapping
+	found    map[string]*candidate
+	problems map[string]error
 }
 
-// match returns the folders that the mappings find for the module at dir, one
-// entry per folder, sorted by path.
-func match(dir string, mappings []mapping.Mapping) ([]Folder, []Problem) {
-	m := matcher{listings: map[string][]fs.DirEntry{}, found: map[string]*Folder{}}
+// candidate is a matched folder whose types are not named yet.
+type candidate struct {
+	folder Folder
+	// types holds indexes into the mappings, in ascending order.
+	types []int
+}
+
+func newMatcher(mappings []mapping.Mapping) *matcher {
+	return &matcher{mappings: mappings, found: map[string]*candidate{}, problems: map[string]error{}}
+}
+
+// matchDir records the folders that the mappings find for the module at dir. A
+// folder must be matched before the modules below it, so that the nearest one
+// is recorded as its module.
+func (m *matcher) matchDir(dir string) {
 	entries := m.read(dir)
 
-	for _, mp := range mappings {
+	for index, mp := range m.mappings {
 		if !hasMarker(entries, mp.Markers) {
 			continue
 		}
 
-		m.add(dir, mp, mp.Outputs, KindBuild)
-		m.add(dir, mp, mp.Dependencies, KindDependency)
+		m.add(dir, index, mp.Outputs, KindBuild)
+		m.add(dir, index, mp.Dependencies, KindDependency)
 	}
-
-	var folders []Folder
-	for _, key := range slices.Sorted(maps.Keys(m.found)) {
-		folders = append(folders, *m.found[key])
-	}
-
-	return folders, m.problems
 }
 
-func (m *matcher) read(dir string) []fs.DirEntry {
-	if entries, ok := m.listings[dir]; ok {
-		return entries
+// matched reports whether the folder at dir has been matched.
+func (m *matcher) matched(dir string) bool {
+	_, ok := m.found[dir]
+
+	return ok
+}
+
+// result returns the folders and the problems, each sorted by path.
+func (m *matcher) result() ([]Folder, []Problem) {
+	var folders []Folder
+
+	for _, dir := range slices.Sorted(maps.Keys(m.found)) {
+		match := m.found[dir]
+		for _, index := range match.types {
+			match.folder.Types = append(match.folder.Types, m.mappings[index].Name)
+		}
+
+		folders = append(folders, match.folder)
 	}
 
+	var problems []Problem
+	for _, dir := range slices.Sorted(maps.Keys(m.problems)) {
+		problems = append(problems, Problem{Path: dir, Err: m.problems[dir]})
+	}
+
+	return folders, problems
+}
+
+// report records a folder that could not be read, once.
+func (m *matcher) report(dir string, err error) {
+	if _, ok := m.problems[dir]; !ok {
+		m.problems[dir] = fmt.Errorf("reading folder: %w", err)
+	}
+}
+
+// read lists dir. On an error it reports the folder and returns what was read.
+func (m *matcher) read(dir string) []fs.DirEntry {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		m.problems = append(m.problems, Problem{Path: dir, Err: fmt.Errorf("reading folder: %w", err)})
+		m.report(dir, err)
 	}
-
-	m.listings[dir] = entries
 
 	return entries
 }
 
 // add records the folders of module that the mapping entries name.
-func (m *matcher) add(module string, mp mapping.Mapping, entries []string, kind Kind) {
+func (m *matcher) add(module string, index int, entries []string, kind Kind) {
 	for _, entry := range entries {
 		for _, dir := range m.folders(module, strings.Split(entry, "/")) {
-			m.record(module, dir, mp, kind)
+			m.record(module, dir, index, kind)
 		}
 	}
 }
@@ -126,23 +159,25 @@ func (m *matcher) folders(base string, segments []string) []string {
 }
 
 // record adds a match. Where types disagree about a folder, the more cautious
-// answer wins. Calls for one mapping must follow each other.
-func (m *matcher) record(module, dir string, mp mapping.Mapping, kind Kind) {
-	folder, ok := m.found[dir]
+// answer wins, and the module is the one given last.
+func (m *matcher) record(module, dir string, index int, kind Kind) {
+	match, ok := m.found[dir]
 	if !ok {
-		folder = &Folder{Path: dir, Module: module, Kind: kind}
-		m.found[dir] = folder
+		match = &candidate{folder: Folder{Path: dir, Kind: kind}}
+		m.found[dir] = match
 	}
 
-	if len(folder.Types) == 0 || folder.Types[len(folder.Types)-1] != mp.Name {
-		folder.Types = append(folder.Types, mp.Name)
+	match.folder.Module = module
+
+	if at, ok := slices.BinarySearch(match.types, index); !ok {
+		match.types = slices.Insert(match.types, at, index)
 	}
 
 	if kind == KindDependency {
-		folder.Kind = KindDependency
+		match.folder.Kind = KindDependency
 	}
 
-	folder.RequiresGit = folder.RequiresGit || mp.RequireGit
+	match.folder.RequiresGit = match.folder.RequiresGit || m.mappings[index].RequireGit
 }
 
 // hasMarker reports whether a regular file in entries matches one of markers.

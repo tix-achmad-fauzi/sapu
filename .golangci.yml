@@ -102,6 +102,11 @@ linters:
     - zerologlint # zerolog usage — only for zerolog users
 
   exclusions:
+    rules:
+      # Table tests repeat literals on purpose; constants would hide the cases.
+      - path: _test\.go
+        linters:
+          - goconst
     paths:
       - vendor$
       - third_party$

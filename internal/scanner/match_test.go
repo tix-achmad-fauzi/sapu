@@ -15,19 +15,13 @@ import (
 	"github.com/tix-achmad-fauzi/sapu/internal/mapping"
 )
 
-// Names that several tests share.
-const (
-	binDir      = "bin"
-	buildDir    = "build"
-	distDir     = "dist"
-	makeType    = "make"
-	markerFile  = "marker"
-	mavenType   = "maven"
-	pomFile     = "pom.xml"
-	publicBuild = "public/build"
-	realName    = "real"
-	targetName  = "target"
-)
+// match runs a matcher on the single folder dir.
+func match(dir string, mappings []mapping.Mapping) ([]Folder, []Problem) {
+	m := newMatcher(mappings)
+	m.matchDir(dir)
+
+	return m.result()
+}
 
 // makeTree creates the entries below root. Names use "/", and a name ending in
 // "/" is a folder; any other name is an empty file.
@@ -91,9 +85,9 @@ func build(name, marker string, outputs ...string) mapping.Mapping {
 func TestMatch_markers(t *testing.T) {
 	t.Parallel()
 
-	maven := build(mavenType, pomFile, targetName)
+	maven := build("maven", "pom.xml", "target")
 	next := build("nextjs", "next.config.*", "out")
-	dotnet := mapping.Mapping{Name: "dotnet", Markers: []string{"*.csproj", "*.fsproj"}, Outputs: []string{binDir}}
+	dotnet := mapping.Mapping{Name: "dotnet", Markers: []string{"*.csproj", "*.fsproj"}, Outputs: []string{"bin"}}
 
 	tests := []struct {
 		name    string
@@ -101,17 +95,17 @@ func TestMatch_markers(t *testing.T) {
 		tree    []string
 		want    []string
 	}{
-		{name: "marker and folder", mapping: maven, tree: []string{pomFile, targetName + "/"}, want: []string{targetName}},
-		{name: "folder without marker", mapping: maven, tree: []string{targetName + "/"}},
-		{name: "marker without folder", mapping: maven, tree: []string{pomFile, "src/"}},
-		{name: "marker is a folder", mapping: maven, tree: []string{"pom.xml/", targetName + "/"}},
-		{name: "marker in a subfolder", mapping: maven, tree: []string{"sub/pom.xml", targetName + "/"}},
-		{name: "marker case differs", mapping: maven, tree: []string{"Pom.xml", targetName + "/"}},
-		{name: "folder case differs", mapping: maven, tree: []string{pomFile, "Target/"}},
-		{name: "folder name is a file", mapping: maven, tree: []string{pomFile, targetName}},
+		{name: "marker and folder", mapping: maven, tree: []string{"pom.xml", "target/"}, want: []string{"target"}},
+		{name: "folder without marker", mapping: maven, tree: []string{"target/"}},
+		{name: "marker without folder", mapping: maven, tree: []string{"pom.xml", "src/"}},
+		{name: "marker is a folder", mapping: maven, tree: []string{"pom.xml/", "target/"}},
+		{name: "marker in a subfolder", mapping: maven, tree: []string{"sub/pom.xml", "target/"}},
+		{name: "marker case differs", mapping: maven, tree: []string{"Pom.xml", "target/"}},
+		{name: "folder case differs", mapping: maven, tree: []string{"pom.xml", "Target/"}},
+		{name: "folder name is a file", mapping: maven, tree: []string{"pom.xml", "target"}},
 		{name: "marker pattern", mapping: next, tree: []string{"next.config.mjs", "out/"}, want: []string{"out"}},
 		{name: "marker pattern does not match", mapping: next, tree: []string{"next.config", "out/"}},
-		{name: "second marker", mapping: dotnet, tree: []string{"app.fsproj", binDir + "/"}, want: []string{binDir}},
+		{name: "second marker", mapping: dotnet, tree: []string{"app.fsproj", "bin/"}, want: []string{"bin"}},
 	}
 
 	for _, tt := range tests {
@@ -143,10 +137,10 @@ func TestMatch_folders(t *testing.T) {
 		tree   []string
 		want   []string
 	}{
-		{name: "several segments", output: publicBuild, tree: []string{"public/build/"}, want: []string{publicBuild}},
-		{name: "first segment missing", output: publicBuild, tree: []string{buildDir + "/"}},
-		{name: "last segment missing", output: publicBuild, tree: []string{"public/css/"}},
-		{name: "first segment is a file", output: publicBuild, tree: []string{"public"}},
+		{name: "several segments", output: "public/build", tree: []string{"public/build/"}, want: []string{"public/build"}},
+		{name: "first segment missing", output: "public/build", tree: []string{"build/"}},
+		{name: "last segment missing", output: "public/build", tree: []string{"public/css/"}},
+		{name: "first segment is a file", output: "public/build", tree: []string{"public"}},
 		{
 			name:   "pattern",
 			output: "cmake-build-*",
@@ -168,9 +162,9 @@ func TestMatch_folders(t *testing.T) {
 			t.Parallel()
 
 			root := t.TempDir()
-			makeTree(t, root, append(tt.tree, markerFile)...)
+			makeTree(t, root, append(tt.tree, "marker")...)
 
-			folders, problems := match(root, []mapping.Mapping{build("any", markerFile, tt.output)})
+			folders, problems := match(root, []mapping.Mapping{build("any", "marker", tt.output)})
 
 			var want []Folder
 			for _, rel := range tt.want {
@@ -193,21 +187,21 @@ func TestMatch_links(t *testing.T) {
 		target string
 		link   string
 	}{
-		{name: "marker is a link", output: targetName, tree: []string{realName, targetName + "/"}, target: realName, link: markerFile},
-		{name: "folder is a link", output: targetName, tree: []string{markerFile, "real/"}, target: realName, link: targetName},
+		{name: "marker is a link", output: "target", tree: []string{"real", "target/"}, target: "real", link: "marker"},
+		{name: "folder is a link", output: "target", tree: []string{"marker", "real/"}, target: "real", link: "target"},
 		{
 			name:   "first segment is a link",
-			output: publicBuild,
-			tree:   []string{markerFile, "real/build/"},
-			target: realName,
+			output: "public/build",
+			tree:   []string{"marker", "real/build/"},
+			target: "real",
 			link:   "public",
 		},
 		{
 			name:   "last segment is a link",
-			output: publicBuild,
-			tree:   []string{markerFile, "real/", "public/"},
-			target: realName,
-			link:   filepath.Join("public", buildDir),
+			output: "public/build",
+			tree:   []string{"marker", "real/", "public/"},
+			target: "real",
+			link:   filepath.Join("public", "build"),
 		},
 	}
 
@@ -219,7 +213,7 @@ func TestMatch_links(t *testing.T) {
 			makeTree(t, root, tt.tree...)
 			link(t, root, tt.target, tt.link)
 
-			folders, problems := match(root, []mapping.Mapping{build("any", markerFile, tt.output)})
+			folders, problems := match(root, []mapping.Mapping{build("any", "marker", tt.output)})
 
 			assert.Empty(t, folders)
 			assert.Empty(t, problems)
@@ -230,13 +224,13 @@ func TestMatch_links(t *testing.T) {
 func TestMatch_severalTypes(t *testing.T) {
 	t.Parallel()
 
-	maven := build(mavenType, pomFile, targetName)
-	rust := build("rust", "Cargo.toml", targetName)
-	gitOnly := mapping.Mapping{Name: makeType, Markers: []string{"Makefile"}, Outputs: []string{targetName}, RequireGit: true}
-	deps := mapping.Mapping{Name: "deps", Markers: []string{"deps.txt"}, Dependencies: []string{targetName}}
-	twice := build("twice", pomFile, targetName, "t*")
+	maven := build("maven", "pom.xml", "target")
+	rust := build("rust", "Cargo.toml", "target")
+	gitOnly := mapping.Mapping{Name: "make", Markers: []string{"Makefile"}, Outputs: []string{"target"}, RequireGit: true}
+	deps := mapping.Mapping{Name: "deps", Markers: []string{"deps.txt"}, Dependencies: []string{"target"}}
+	twice := build("twice", "pom.xml", "target", "t*")
 
-	tree := []string{pomFile, "Cargo.toml", "Makefile", "deps.txt", targetName + "/"}
+	tree := []string{"pom.xml", "Cargo.toml", "Makefile", "deps.txt", "target/"}
 
 	tests := []struct {
 		name        string
@@ -245,11 +239,11 @@ func TestMatch_severalTypes(t *testing.T) {
 		requiresGit bool
 		types       []string
 	}{
-		{name: "types in mapping order", mappings: []mapping.Mapping{rust, maven}, kind: KindBuild, types: []string{"rust", mavenType}},
-		{name: "git required by the first", mappings: []mapping.Mapping{gitOnly, maven}, kind: KindBuild, requiresGit: true, types: []string{makeType, mavenType}},
-		{name: "git required by the last", mappings: []mapping.Mapping{maven, gitOnly}, kind: KindBuild, requiresGit: true, types: []string{mavenType, makeType}},
-		{name: "dependency first", mappings: []mapping.Mapping{deps, maven}, kind: KindDependency, types: []string{"deps", mavenType}},
-		{name: "dependency last", mappings: []mapping.Mapping{maven, deps}, kind: KindDependency, types: []string{mavenType, "deps"}},
+		{name: "types in mapping order", mappings: []mapping.Mapping{rust, maven}, kind: KindBuild, types: []string{"rust", "maven"}},
+		{name: "git required by the first", mappings: []mapping.Mapping{gitOnly, maven}, kind: KindBuild, requiresGit: true, types: []string{"make", "maven"}},
+		{name: "git required by the last", mappings: []mapping.Mapping{maven, gitOnly}, kind: KindBuild, requiresGit: true, types: []string{"maven", "make"}},
+		{name: "dependency first", mappings: []mapping.Mapping{deps, maven}, kind: KindDependency, types: []string{"deps", "maven"}},
+		{name: "dependency last", mappings: []mapping.Mapping{maven, deps}, kind: KindDependency, types: []string{"maven", "deps"}},
 		{name: "one type matching twice", mappings: []mapping.Mapping{twice}, kind: KindBuild, types: []string{"twice"}},
 	}
 
@@ -262,7 +256,7 @@ func TestMatch_severalTypes(t *testing.T) {
 
 			folders, problems := match(root, tt.mappings)
 
-			want := folder(root, targetName, tt.kind, tt.types...)
+			want := folder(root, "target", tt.kind, tt.types...)
 			want.RequiresGit = tt.requiresGit
 
 			assert.Equal(t, []Folder{want}, folders)
@@ -279,7 +273,7 @@ func TestMatch_problems(t *testing.T) {
 
 		dir := filepath.Join(t.TempDir(), "gone")
 
-		folders, problems := match(dir, []mapping.Mapping{build("any", markerFile, targetName)})
+		folders, problems := match(dir, []mapping.Mapping{build("any", "marker", "target")})
 
 		assert.Empty(t, folders)
 		require.Len(t, problems, 1)
@@ -292,17 +286,17 @@ func TestMatch_problems(t *testing.T) {
 		t.Parallel()
 
 		root := t.TempDir()
-		makeTree(t, root, markerFile, "public/build/", targetName+"/")
+		makeTree(t, root, "marker", "public/build/", "target"+"/")
 		forbid(t, filepath.Join(root, "public"))
 
 		mappings := []mapping.Mapping{
-			build("first", markerFile, publicBuild, targetName),
-			build("second", markerFile, "public/dist"),
+			build("first", "marker", "public/build", "target"),
+			build("second", "marker", "public/dist"),
 		}
 
 		folders, problems := match(root, mappings)
 
-		assert.Equal(t, []Folder{folder(root, targetName, KindBuild, "first")}, folders)
+		assert.Equal(t, []Folder{folder(root, "target", KindBuild, "first")}, folders)
 		require.Len(t, problems, 1)
 		assert.Equal(t, filepath.Join(root, "public"), problems[0].Path)
 		assert.ErrorIs(t, problems[0].Err, fs.ErrPermission)
@@ -321,26 +315,26 @@ type builtInCase struct {
 
 func builtInCases() []builtInCase {
 	return []builtInCase{
-		{name: "maven", markers: []string{pomFile}, outputs: []string{"target"}},
-		{name: "gradle", markers: []string{"build.gradle", "build.gradle.kts"}, outputs: []string{buildDir}},
+		{name: "maven", markers: []string{"pom.xml"}, outputs: []string{"target"}},
+		{name: "gradle", markers: []string{"build.gradle", "build.gradle.kts"}, outputs: []string{"build"}},
 		{name: "rust", markers: []string{"Cargo.toml"}, outputs: []string{"target"}},
-		{name: "dotnet", markers: []string{"app.csproj", "app.fsproj"}, outputs: []string{binDir, "obj"}},
+		{name: "dotnet", markers: []string{"app.csproj", "app.fsproj"}, outputs: []string{"bin", "obj"}},
 		{name: "zig", markers: []string{"build.zig"}, outputs: []string{"zig-out", ".zig-cache", "zig-cache"}, dependencies: []string{"zig-pkg"}},
 		{name: "nextjs", markers: []string{"next.config.js"}, outputs: []string{".next", "out"}},
 		{name: "nuxt", markers: []string{"nuxt.config.ts"}, outputs: []string{".nuxt", ".output"}},
-		{name: "vite", markers: []string{"vite.config.ts"}, outputs: []string{distDir}},
-		{name: "angular", markers: []string{"angular.json"}, outputs: []string{distDir}},
-		{name: "laravel", markers: []string{"artisan"}, outputs: []string{publicBuild}},
-		{name: "flutter", markers: []string{"pubspec.yaml"}, outputs: []string{buildDir}},
-		{name: "python", markers: []string{"pyproject.toml", "setup.py"}, outputs: []string{buildDir, distDir}, dependencies: []string{".venv", "venv"}},
+		{name: "vite", markers: []string{"vite.config.ts"}, outputs: []string{"dist"}},
+		{name: "angular", markers: []string{"angular.json"}, outputs: []string{"dist"}},
+		{name: "laravel", markers: []string{"artisan"}, outputs: []string{"public/build"}},
+		{name: "flutter", markers: []string{"pubspec.yaml"}, outputs: []string{"build"}},
+		{name: "python", markers: []string{"pyproject.toml", "setup.py"}, outputs: []string{"build", "dist"}, dependencies: []string{".venv", "venv"}},
 		{name: "node", markers: []string{"package.json"}, dependencies: []string{"node_modules"}},
 		{name: "php", markers: []string{"composer.json"}, dependencies: []string{"vendor"}},
-		{name: "go", markers: []string{"go.mod"}, outputs: []string{binDir, distDir}, dependencies: []string{"vendor"}, requiresGit: true},
-		{name: "cmake", markers: []string{"CMakeLists.txt"}, outputs: []string{buildDir, "cmake-build-debug"}, requiresGit: true},
-		{name: "meson", markers: []string{"meson.build"}, outputs: []string{buildDir, "builddir"}, requiresGit: true},
-		{name: makeType, markers: []string{"Makefile"}, outputs: []string{buildDir, "obj"}, requiresGit: true},
+		{name: "go", markers: []string{"go.mod"}, outputs: []string{"bin", "dist"}, dependencies: []string{"vendor"}, requiresGit: true},
+		{name: "cmake", markers: []string{"CMakeLists.txt"}, outputs: []string{"build", "cmake-build-debug"}, requiresGit: true},
+		{name: "meson", markers: []string{"meson.build"}, outputs: []string{"build", "builddir"}, requiresGit: true},
+		{name: "make", markers: []string{"Makefile"}, outputs: []string{"build", "obj"}, requiresGit: true},
 		{name: "vcpkg", markers: []string{"vcpkg.json"}, dependencies: []string{"vcpkg_installed"}},
-		{name: "odin", markers: []string{"ols.json", "main.odin"}, outputs: []string{buildDir, binDir}, requiresGit: true},
+		{name: "odin", markers: []string{"ols.json", "main.odin"}, outputs: []string{"build", "bin"}, requiresGit: true},
 	}
 }
 
