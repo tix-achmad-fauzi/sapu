@@ -1,0 +1,102 @@
+AGENTS.md
+  s_608da6279e629e::t_e22be0b290f5f8 51,54
+  s_14d0c4816e9355::t_19b3f905ac2fd7 1-50,52-53,55-94
+docs/v4/PLAN.md
+  s_848a24841b22c9::t_c3449b085680e8 1-141
+docs/v6/PLAN.md
+  s_848a24841b22c9::t_c3449b085680e8 1-109,111-115,117-132
+  s_848a24841b22c9::t_27c70ee4d42b01 110,116
+docs/v3/PLAN.md
+  s_848a24841b22c9::t_c3449b085680e8 9,11-15,18-19,25,35-36,38,49,60-61,76-81,90-92,106,116-121,125
+  s_848a24841b22c9::t_3112a513c88ebd 1-8,10,16-17,20-24,26-34,37,39-48,50-59,62-75,82-89,93-105,107-115,122-124
+docs/v3/PRD.md
+  s_848a24841b22c9::t_c3449b085680e8 4,6,25,27-36
+  s_848a24841b22c9::t_3112a513c88ebd 1-3,5,7-24,26,37-49
+docs/v1/PLAN.md
+  s_454937c55e3267::t_323c4cd862ed6b 61
+  s_848a24841b22c9::t_3112a513c88ebd 1-12,14-48,51-60,62-127
+  s_848a24841b22c9::t_c3449b085680e8 13,50,128
+  s_454937c55e3267::t_b3b21d64fe4821 49
+docs/v6/TECH.md
+  s_848a24841b22c9::t_c3449b085680e8 1-55
+docs/v1/TECH.md
+  s_848a24841b22c9::t_c3449b085680e8 21,141-142
+  s_848a24841b22c9::t_3112a513c88ebd 1-20,22-140,143-153
+CLAUDE.md
+  s_14d0c4816e9355::t_38c6f1525ffc35 1
+docs/v6/PRD.md
+  s_848a24841b22c9::t_c3449b085680e8 1-40
+docs/v1/PRD.md
+  s_848a24841b22c9::t_3112a513c88ebd 1-44
+docs/v3/TECH.md
+  s_848a24841b22c9::t_3112a513c88ebd 1-2,5,7-15,17-18,20-40,44-76,97-104
+  s_848a24841b22c9::t_c3449b085680e8 3-4,6,16,19,41-43,77-96
+docs/v2/TECH.md
+  s_848a24841b22c9::t_c3449b085680e8 126
+  s_848a24841b22c9::t_3112a513c88ebd 1-125,127-151
+docs/v2/PLAN.md
+  s_848a24841b22c9::t_3112a513c88ebd 1-18,20-142
+  s_848a24841b22c9::t_c3449b085680e8 19,143
+docs/v2/PRD.md
+  s_848a24841b22c9::t_3112a513c88ebd 1-48
+docs/PRD.md
+  s_6a29aed25c9050::t_5f96bafd159411 1-340
+docs/v4/PRD.md
+  s_848a24841b22c9::t_524df26c18a70a 1-46
+docs/v4/TECH.md
+  s_848a24841b22c9::t_7e76863bc52c9e 1-121
+docs/v5/PLAN.md
+  s_848a24841b22c9::t_eac77a6413c8fc 1-111
+docs/v5/PRD.md
+  s_848a24841b22c9::t_aacfd3d1f394ab 1-43
+docs/v5/TECH.md
+  s_848a24841b22c9::t_28099fa85005bb 1-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "ded244f6429b5924db4d6def30f84b013a09bbce",
+  "prompts": {},
+  "sessions": {
+    "s_14d0c4816e9355": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "310d430b-f8fa-4989-a09d-fdb7ba335549",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_454937c55e3267": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "373d1e67-35e6-4ec8-bb17-13ea0f79e299",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_608da6279e629e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e50041b6-fe88-4f12-bd70-50c60ac060fd",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_6a29aed25c9050": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b5dacb0f-2edc-4513-ab68-d93e53d9f7ff",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_848a24841b22c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03854a5c-39be-47a4-a5e0-baa7b772889d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
