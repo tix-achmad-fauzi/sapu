@@ -64,7 +64,7 @@ Each `.go` file except `main.go` has a `_test.go` file next to it.
     - Skills: `golang-design-patterns`, `golang-testing`
     - Verify: `go test -race -run TestBuiltIn ./internal/mapping/...` passes with 20 subtests
 
-- [ ] Task 4: Match one folder
+- [x] Task 4: Match one folder
     - What: given one folder and the mappings, return its matches, including marker patterns, multi-segment outputs, pattern outputs and the merge rules for several types.
     - Files: `internal/scanner/match.go`, `internal/scanner/match_test.go`
     - Skills: `golang-structs-interfaces`, `golang-safety`, `golang-testing`
