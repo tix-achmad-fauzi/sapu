@@ -1,0 +1,31 @@
+internal/mapping/builtin.go
+  s_999d537d3cb70d::t_88b2ab1e1740fc 1-21
+internal/mapping/builtin.yaml
+  s_608da6279e629e::t_aa0514f4eb999e 1-103
+internal/mapping/builtin_test.go
+  s_608da6279e629e::t_6a9bbc23f2689b 1-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "59e676d8fb11fd413a26f1fc99fbc3a96aa5ac6a",
+  "prompts": {},
+  "sessions": {
+    "s_608da6279e629e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e50041b6-fe88-4f12-bd70-50c60ac060fd",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_999d537d3cb70d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b65c204-edc0-4077-892f-29fc7c7c06f4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
