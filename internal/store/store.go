@@ -38,6 +38,15 @@ type Scan struct {
 	Types []string
 	// Folders are the matches, each with its verdict.
 	Folders []scanner.Folder
+	// Problems are the folders that could not be read or checked, so that a
+	// later look doesn't take an incomplete scan for a complete one.
+	Problems []Problem
+}
+
+// Problem is a folder that a scan could not read or check.
+type Problem struct {
+	Path    string `json:"path"`
+	Message string `json:"message"`
 }
 
 // savedScan is the layout of the file.
@@ -47,6 +56,7 @@ type savedScan struct {
 	Root      string        `json:"root"`
 	Types     []string      `json:"types"`
 	Folders   []savedFolder `json:"folders"`
+	Problems  []Problem     `json:"problems"`
 }
 
 type savedFolder struct {
@@ -161,8 +171,9 @@ func encode(scan Scan) ([]byte, error) {
 		ScannedAt: scan.ScannedAt.UTC(),
 		Root:      scan.Root,
 		// Never nil, so that an empty list is written as [].
-		Types:   append([]string{}, scan.Types...),
-		Folders: make([]savedFolder, 0, len(scan.Folders)),
+		Types:    append([]string{}, scan.Types...),
+		Folders:  make([]savedFolder, 0, len(scan.Folders)),
+		Problems: append([]Problem{}, scan.Problems...),
 	}
 
 	for _, folder := range scan.Folders {
@@ -199,7 +210,12 @@ func decode(data []byte) (Scan, error) {
 		return Scan{}, fmt.Errorf("the file is damaged: %w", err)
 	}
 
-	scan := Scan{ScannedAt: saved.ScannedAt, Root: saved.Root, Types: append([]string(nil), saved.Types...)}
+	scan := Scan{
+		ScannedAt: saved.ScannedAt,
+		Root:      saved.Root,
+		Types:     append([]string(nil), saved.Types...),
+		Problems:  append([]Problem(nil), saved.Problems...),
+	}
 	for _, folder := range saved.Folders {
 		scan.Folders = append(scan.Folders, folder.folder())
 	}
@@ -219,6 +235,24 @@ func (s savedScan) check() error {
 	for _, folder := range s.Folders {
 		if err := folder.check(); err != nil {
 			return fmt.Errorf("folder %q: %w", folder.Path, err)
+		}
+	}
+
+	return s.checkProblems()
+}
+
+func (s savedScan) checkProblems() error {
+	// An empty list says the scan had none. No list says nothing.
+	if s.Problems == nil {
+		return errors.New("the list of problems is missing")
+	}
+
+	for _, problem := range s.Problems {
+		switch {
+		case problem.Path == "":
+			return errors.New("a problem has no path")
+		case problem.Message == "":
+			return fmt.Errorf("problem at %q: no message", problem.Path)
 		}
 	}
 

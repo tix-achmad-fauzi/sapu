@@ -46,8 +46,14 @@ func runList(cmd *cobra.Command, values []string) error {
 	}
 
 	folders := scanner.FilterTypes(scan.Folders, types)
+	if err := output.Table(cmd.OutOrStdout(), folders, homeDir(), time.Now()); err != nil {
+		return err
+	}
 
-	return output.Table(cmd.OutOrStdout(), folders, homeDir(), time.Now())
+	// All of them, whatever the types: an unreadable folder could have held any.
+	printProblems(cmd, scan.Problems)
+
+	return nil
 }
 
 // loadScan reads the saved scan from the user's cache folder.

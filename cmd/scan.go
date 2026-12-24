@@ -85,23 +85,40 @@ func runScan(cmd *cobra.Command, args, values []string) error {
 		return err
 	}
 
+	problems := make([]store.Problem, 0, len(result.Problems))
 	for _, problem := range result.Problems {
-		cmd.PrintErrf("Warning: %s: %s\n", output.Escape(problem.Path), output.Escape(problem.Err.Error()))
+		problems = append(problems, store.Problem{Path: problem.Path, Message: problem.Err.Error()})
 	}
 
+	printProblems(cmd, problems)
+
 	// Saved after printing, so that a failure here costs none of the results.
-	if err := saveScan(store.Scan{ScannedAt: now, Root: result.Root, Types: types, Folders: result.Folders}); err != nil {
+	err = saveScan(store.Scan{
+		ScannedAt: now,
+		Root:      result.Root,
+		Types:     types,
+		Folders:   result.Folders,
+		Problems:  problems,
+	})
+	if err != nil {
 		return err
 	}
 
 	skipped := slices.ContainsFunc(result.Folders, func(folder scanner.Folder) bool {
 		return folder.Status != scanner.StatusEligible
 	})
-	if skipped || len(result.Problems) > 0 {
+	if skipped || len(problems) > 0 {
 		return errPartial
 	}
 
 	return nil
+}
+
+// printProblems warns of each folder that a scan could not read or check.
+func printProblems(cmd *cobra.Command, problems []store.Problem) {
+	for _, problem := range problems {
+		cmd.PrintErrf("Warning: %s: %s\n", output.Escape(problem.Path), output.Escape(problem.Message))
+	}
 }
 
 // saveScan keeps the scan in the user's cache folder, for "list".

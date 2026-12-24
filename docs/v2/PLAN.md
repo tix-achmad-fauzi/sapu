@@ -143,3 +143,4 @@ Each has a `_test.go` file next to it.
 1. **Sizes are decimal** (1 GB = 1,000,000,000 bytes), like Finder and most disk labels. Decided on 2026-12-24.
 2. **Confirm the repository's top folder** after an empty result, and **turn off `core.fsmonitor`**. Both close holes found while building task 2. Decided on 2026-12-24.
 3. **P1 covers bare repositories and `.git` in any letter case.** Build folders where a tool caches a bare clone are skipped as a result. Decided on 2026-12-24.
+4. **The saved scan includes its problems**, so that `list` doesn't look complete when `scan` couldn't read everything. Decided on 2026-12-24.

@@ -137,6 +137,7 @@ func TestExecute_scanSavesAndExits(t *testing.T) {
 			saved, err := store.Load(cache)
 			require.NoError(t, err)
 			assert.Equal(t, root, saved.Root)
+			assert.Empty(t, saved.Problems)
 			assert.Equal(t, tt.types, saved.Types)
 			assert.WithinRange(t, saved.ScannedAt, before, time.Now())
 
@@ -287,6 +288,28 @@ func TestExecute_list(t *testing.T) {
 		assert.Equal(t, 1, code)
 		assert.Contains(t, stderr.String(), "disk full")
 	})
+
+	t.Run("output fails after the date", func(t *testing.T) {
+		var stderr bytes.Buffer
+
+		code := cmd.Execute(t.Context(), []string{"list"}, &fullAfterOneWrite{}, &stderr)
+
+		assert.Equal(t, 1, code)
+		assert.Contains(t, stderr.String(), "writing table: disk full")
+	})
+}
+
+// fullAfterOneWrite accepts one write and then fails.
+type fullAfterOneWrite struct{ written bool }
+
+func (w *fullAfterOneWrite) Write(p []byte) (int, error) {
+	if w.written {
+		return brokenWriter{}.Write(p)
+	}
+
+	w.written = true
+
+	return len(p), nil
 }
 
 func TestExecute_listOfSomeTypes(t *testing.T) {
@@ -352,6 +375,49 @@ func TestExecute_listWithoutScan(t *testing.T) {
 	}
 }
 
+func TestExecute_listShowsTheScansProblems(t *testing.T) {
+	cache := useCache(t)
+	require.NoError(t, store.Save(cache, store.Scan{
+		ScannedAt: time.Now(),
+		Root:      testHome,
+		Problems: []store.Problem{
+			{Path: "/r/first", Message: "permission denied"},
+			{Path: "/r/second", Message: "gone"},
+		},
+	}))
+
+	const warnings = "Warning: /r/first: permission denied\nWarning: /r/second: gone\n"
+
+	for name, args := range map[string][]string{
+		"all types": {"list"},
+		"one type":  {"list", "--type", "rust"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := execute(t.Context(), args...)
+
+			assert.Equal(t, 0, got.code)
+			assert.Equal(t, warnings, got.stderr)
+			assert.NotContains(t, got.stdout, "Warning")
+		})
+	}
+}
+
+// An unreadable folder is warned about by scan, and again by list.
+func TestExecute_listRepeatsTheWarningsOfScan(t *testing.T) {
+	useCache(t)
+	root := tree(t, "ok/pom.xml", "ok/target/", "locked/")
+	lock(t, filepath.Join(root, "locked"))
+
+	scanned := execute(t.Context(), "scan", root)
+	require.Equal(t, 2, scanned.code, scanned.stderr)
+	require.Contains(t, scanned.stderr, "Warning: "+filepath.Join(root, "locked")+": ")
+
+	got := execute(t.Context(), "list")
+
+	assert.Equal(t, 0, got.code)
+	assert.Equal(t, scanned.stderr, got.stderr)
+}
+
 // The saved file is read from disk, so nothing in it reaches the terminal raw.
 func TestExecute_listEscapesTheSavedScan(t *testing.T) {
 	cache := useCache(t)
@@ -373,6 +439,7 @@ func TestExecute_listEscapesTheSavedScan(t *testing.T) {
 				Reason: scanner.Reason{Code: scanner.ReasonGitFailed, Message: hostile},
 			},
 		},
+		Problems: []store.Problem{{Path: path, Message: hostile}},
 	}))
 
 	got := execute(t.Context(), "list")
@@ -380,6 +447,8 @@ func TestExecute_listEscapesTheSavedScan(t *testing.T) {
 	require.Equal(t, 0, got.code, got.stderr)
 	assert.NotContains(t, got.stdout, "\x1b")
 	assert.NotContains(t, got.stdout, "a\x1b")
+	assert.NotContains(t, got.stderr, "\x1b")
+	assert.Equal(t, 1, strings.Count(got.stderr, "\n"), got.stderr)
 	// Header, type notice, gap, group with its total, gap and skipped group.
 	assert.Equal(t, 10, strings.Count(got.stdout, "\n"), got.stdout)
 }

@@ -16,7 +16,7 @@ import (
 
 var scannedAt = time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
 
-// sample has one folder of each kind and status.
+// sample has one folder of each kind and status, and a problem.
 func sample() Scan {
 	return Scan{
 		ScannedAt: scannedAt,
@@ -42,6 +42,7 @@ func sample() Scan {
 				Reason:      scanner.Reason{Code: scanner.ReasonTracked, Message: "contains files tracked by Git"},
 			},
 		},
+		Problems: []Problem{{Path: "/home/me/projects/locked", Message: "permission denied"}},
 	}
 }
 
@@ -73,6 +74,9 @@ const sampleJSON = `{
       "status": "skipped",
       "reason": {"code": "tracked", "message": "contains files tracked by Git"}
     }
+  ],
+  "problems": [
+    {"path": "/home/me/projects/locked", "message": "permission denied"}
   ]
 }`
 
@@ -127,7 +131,7 @@ func TestSave(t *testing.T) {
 		data, err := os.ReadFile(savedFile(cacheDir))
 		require.NoError(t, err)
 		assert.JSONEq(t,
-			`{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "types": [], "folders": []}`,
+			`{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "types": [], "folders": [], "problems": []}`,
 			string(data))
 	})
 
@@ -191,6 +195,8 @@ func TestSave_refused(t *testing.T) {
 		{name: "no type", scan: change(func(s *Scan) { s.Folders[0].Types = nil }), want: "no type"},
 		{name: "no kind", scan: change(func(s *Scan) { s.Folders[0].Kind = 0 }), want: `unknown kind ""`},
 		{name: "no verdict", scan: change(func(s *Scan) { s.Folders[0].Status = "" }), want: "does not fit its reason"},
+		{name: "problem without a path", scan: change(func(s *Scan) { s.Problems[0].Path = "" }), want: "a problem has no path"},
+		{name: "problem without a message", scan: change(func(s *Scan) { s.Problems[0].Message = "" }), want: "no message"},
 		{
 			name: "a time that JSON can't hold",
 			scan: change(func(s *Scan) { s.Folders[0].LastChanged = time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC) }),
@@ -281,6 +287,19 @@ func TestLoad(t *testing.T) {
 		assert.Equal(t, sample(), got)
 	})
 
+	t.Run("a scan without problems", func(t *testing.T) {
+		t.Parallel()
+
+		cacheDir := t.TempDir()
+		write(t, cacheDir,
+			`{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "types": [], "folders": [], "problems": []}`)
+
+		got, err := Load(cacheDir)
+
+		require.NoError(t, err)
+		assert.Equal(t, Scan{ScannedAt: scannedAt, Root: "/r"}, got)
+	})
+
 	t.Run("nothing saved", func(t *testing.T) {
 		t.Parallel()
 
@@ -321,6 +340,8 @@ func TestLoad_rejected(t *testing.T) {
 		head  = `{"version": 1, "scanned_at": "2026-12-24T10:00:00Z", "root": "/r", "folders": [`
 		entry = `"path": "/r/target", "types": ["rust"], "kind": "build"`
 		why   = `"reason": {"code": "tracked", "message": "m"}`
+		// whole is a scan that lacks only what follows it.
+		whole = head + `]`
 	)
 
 	tests := []struct {
@@ -328,6 +349,10 @@ func TestLoad_rejected(t *testing.T) {
 		content string
 		want    string
 	}{
+		{name: "no list of problems", content: whole + `}`, want: "the list of problems is missing"},
+		{name: "null problems", content: whole + `, "problems": null}`, want: "the list of problems is missing"},
+		{name: "problem without a path", content: whole + `, "problems": [{"message": "m"}]}`, want: "a problem has no path"},
+		{name: "problem without a message", content: whole + `, "problems": [{"path": "/r/x"}]}`, want: "no message"},
 		{name: "empty file", content: "", want: "the file is damaged"},
 		{name: "cut short", content: sampleJSON[:100], want: "the file is damaged"},
 		{name: "trailing data", content: sampleJSON + "}", want: "the file is damaged"},

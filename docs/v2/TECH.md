@@ -107,11 +107,15 @@ Checks run in this order. The first failure decides, and any doubt means skip.
       "status": "eligible",
       "reason": null
     }
+  ],
+  "problems": [
+    { "path": "/home/me/projects/locked", "message": "reading folder: permission denied" }
   ]
 }
 ```
 
 - Each scan replaces the previous one. `types` records the `--type` filter.
+- `problems` holds the folders that couldn't be read or checked. `list` prints them as warnings on stderr, as `scan` does, whatever its `--type`.
 - A cancelled scan is not saved.
 - An unreadable, damaged or differently versioned file gives an error that says to run `sapu scan`.
 - The file only informs. v4 never trusts it as permission to delete.
@@ -124,7 +128,7 @@ Checks run in this order. The first failure decides, and any doubt means skip.
 | `sapu scan [path]` | Searches the path (default: current folder), shows what it found, and saves the result |
 | `sapu list` | Shows the last saved scan again without searching the disk |
 
-- `list` takes `--type` and prints the scan's date and path first.
+- `list` takes `--type` and prints the scan's date and path first, and the types if that scan was limited to some.
 - `scan` exits `2` if any folder was skipped or unreadable, as the PRD says (confirmed on 2026-12-24). `list` exits `0`, since it processes nothing **(decided here)**.
 - If saving fails, the results are still printed, the error goes to stderr and the exit code is `1`.
 
