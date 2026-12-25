@@ -62,7 +62,7 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
     - Skills: `golang-structs-interfaces`, `golang-testing`
     - Verify: `go test -race ./internal/scanner/... ./internal/store/...` passes
 
-- [ ] Task 3: Find Gradle modules without a build file
+- [x] Task 3: Find Gradle modules without a build file
     - What: the three conditions in TECH.md, always requiring Git.
     - Files: `internal/scanner/gradle.go`, `gradle_test.go`, `scan.go`, `scan_test.go` (same folder)
     - Skills: `golang-security`, `golang-testing`
@@ -74,7 +74,7 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
     - Skills: `golang-cli`, `golang-testing`
     - Verify: `go test -race ./...` passes; `BenchmarkScan200` still meets its target
 
-- [x] Task 5: Tests for every change
+- [ ] Task 5: Tests for every change
     - What: the three CI jobs and the privacy test. Fix nothing else here: a platform bug found by CI gets its own task.
     - Files: `.github/workflows/ci.yml`, `cmd/root_test.go`
     - Skills: `golang-continuous-integration`, `golang-lint`, `golang-security`
@@ -101,22 +101,22 @@ It also adds automated tests on Linux, macOS and Windows, so they are in place b
 
 ## Test plan
 
-- [ ] R17: Modules appear under their root project with a combined size, and each folder is counted once
+- [x] R17: Modules appear under their root project with a combined size, and each folder is counted once
     - Tested in: Tasks 1, 2, 4
     - How: `TestTable_Grouped` on the PRD's `shop/` tree expects 412 MB in 4 folders; other cases cover nested aggregators, a module with no root and a folder with several types
-- [ ] R18: Below a Gradle root, a build folder next to a src folder is found if Git ignores it, and skipped otherwise
+- [x] R18: Below a Gradle root, a build folder next to a src folder is found if Git ignores it, and skipped otherwise
     - Tested in: Task 3
     - How: `TestScan_GradleWithoutBuildFile`: ignored, not ignored, outside Git, no `src`, and no Gradle root
-- [ ] R1: Every folder matching a mapping is found at any depth, including nested modules and modules of a different stack
+- [x] R1: Every folder matching a mapping is found at any depth, including nested modules and modules of a different stack
     - Tested in: Tasks 2, 3 (completes v1)
     - How: the v1 tests still pass, plus the R18 cases
-- [ ] AC1: **Grouping is only for display.** It never decides what gets deleted; every folder passes the mapping and Git checks on its own.
+- [x] AC1: **Grouping is only for display.** It never decides what gets deleted; every folder passes the mapping and Git checks on its own.
     - Tested in: Task 2
     - How: `TestScan` compares each folder's status with and without its root's build file; only `Project` may differ
 - [ ] AC2: **Automated tests** on Linux, macOS and Windows for every change.
     - Tested in: Task 5
     - How: a pull request shows all three passing, and a deliberately broken test makes them fail
-- [ ] AC3: **Privacy:** no network calls and no usage tracking.
+- [x] AC3: **Privacy:** no network calls and no usage tracking.
     - Tested in: Task 5
     - How: `TestNoNetworkImports`
 

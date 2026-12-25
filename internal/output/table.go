@@ -1,4 +1,4 @@
-// Package output prints scan results.
+// Package output prints scan results and mappings.
 package output
 
 import (
@@ -15,6 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/tix-achmad-fauzi/sapu/internal/mapping"
 	"github.com/tix-achmad-fauzi/sapu/internal/scanner"
 )
 
@@ -28,11 +29,59 @@ const nothingFound = "No build output or dependency folders found.\n"
 // first, then by path, and a group is left out when empty. Ages are counted back
 // from now. Paths below home start with "~"; an empty home shortens nothing.
 func Table(w io.Writer, folders []scanner.Folder, home string, now time.Time) error {
-	table := tabwriter.NewWriter(w, 10, 0, 3, ' ', 0)
+	return writeAligned(w, 10, render(folders, home, now))
+}
+
+// Mappings writes the mappings to w, one row each in the order given, followed
+// by the path of the user's file, whether or not it is there. Everything that the
+// user's file can set is escaped.
+func Mappings(w io.Writer, mappings []mapping.Mapping, userFile string) error {
+	var text strings.Builder
+
+	if len(mappings) == 0 {
+		text.WriteString("No active mappings.\n")
+	} else {
+		text.WriteString("TYPE\tSOURCE\tMARKERS\tOUTPUTS\tDEPENDENCIES\tREQUIRES GIT\n")
+	}
+
+	for _, m := range mappings {
+		requiresGit := "no"
+		if m.RequireGit {
+			requiresGit = "yes"
+		}
+
+		text.WriteString(strings.Join([]string{
+			Escape(m.Name),
+			Escape(string(m.Source)),
+			list(m.Markers),
+			list(m.Outputs),
+			list(m.Dependencies),
+			requiresGit,
+		}, "\t") + "\n")
+	}
+
+	text.WriteString("\nUser mappings file: " + Escape(userFile) + "\n")
+
+	return writeAligned(w, 0, text.String())
+}
+
+// list returns the items on one line, escaped, or "-" without any.
+func list(items []string) string {
+	if len(items) == 0 {
+		return "-"
+	}
+
+	return Escape(strings.Join(items, ", "))
+}
+
+// writeAligned writes text to w, lining up its tab-separated columns, each at
+// least minWidth wide.
+func writeAligned(w io.Writer, minWidth int, text string) error {
+	table := tabwriter.NewWriter(w, minWidth, 0, 3, ' ', 0)
 
 	// The tab writer passes some lines on at once and holds others back until
 	// Flush, so both calls can report a failed write.
-	if _, err := io.WriteString(table, render(folders, home, now)); err != nil {
+	if _, err := io.WriteString(table, text); err != nil {
 		return fmt.Errorf("writing table: %w", err)
 	}
 

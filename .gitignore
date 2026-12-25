@@ -14,3 +14,9 @@ coverage.html
 *.swp
 *~
 .DS_Store
+
+# Herd runs (/herd): briefs, reports, worker worktrees
+/.herd/
+
+# Python caches (scripts/)
+__pycache__/

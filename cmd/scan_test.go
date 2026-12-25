@@ -22,11 +22,12 @@ const nothingFound = "No build output or dependency folders found.\n"
 // testHome is the home folder of every test, which holds its cache folder.
 var testHome string
 
-// cacheVariables are read for the home and cache folders, one set per platform.
-var cacheVariables = []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LocalAppData"}
+// cacheVariables are read for the home, cache and configuration folders, one set
+// per platform.
+var cacheVariables = []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LocalAppData", "AppData"}
 
-// TestMain keeps every test away from the developer's home, cache and Git
-// settings.
+// TestMain keeps every test away from the developer's home, cache, configuration
+// and Git settings.
 func TestMain(m *testing.M) {
 	home, err := os.MkdirTemp("", "sapu-home-")
 	if err != nil {
@@ -178,6 +179,15 @@ func execute(ctx context.Context, args ...string) run {
 	var stdout, stderr bytes.Buffer
 
 	code := cmd.Execute(ctx, args, &stdout, &stderr)
+
+	return run{code: code, stdout: stdout.String(), stderr: stderr.String()}
+}
+
+// executeIn is execute with another configuration folder.
+func executeIn(ctx context.Context, config string, args ...string) run {
+	var stdout, stderr bytes.Buffer
+
+	code := cmd.ExecuteIn(ctx, config, args, &stdout, &stderr)
 
 	return run{code: code, stdout: stdout.String(), stderr: stderr.String()}
 }
@@ -468,10 +478,13 @@ func TestExecute_scanHome(t *testing.T) {
 				}
 			}
 
+			// Without a home, a platform may have no configuration folder.
+			config := t.TempDir()
+
 			t.Setenv("HOME", tt.home)
 			t.Setenv("USERPROFILE", tt.home)
 
-			got := execute(t.Context(), "scan", filepath.Join(home, "p"))
+			got := executeIn(t.Context(), config, "scan", filepath.Join(home, "p"))
 
 			if tt.home != "" {
 				require.Equal(t, 0, got.code, got.stderr)

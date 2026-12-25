@@ -11,6 +11,16 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+// Source says where a mapping comes from.
+type Source string
+
+const (
+	// SourceBuiltIn is a mapping compiled into the binary.
+	SourceBuiltIn Source = "built-in"
+	// SourceUser is a mapping from the user's file.
+	SourceUser Source = "user"
+)
+
 // Mapping describes one project type.
 type Mapping struct {
 	// Name is the type name, such as "maven".
@@ -24,6 +34,9 @@ type Mapping struct {
 	Dependencies []string `yaml:"dependencies"`
 	// RequireGit skips the type outside a Git project.
 	RequireGit bool `yaml:"require_git"`
+	// Source says who wrote the mapping. No YAML document can set it, and Parse
+	// leaves it empty.
+	Source Source `yaml:"-"`
 }
 
 // Parse decodes a YAML document with a top-level "mappings" list and validates

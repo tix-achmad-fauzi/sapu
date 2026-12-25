@@ -1,6 +1,6 @@
 # Plan, phase 4: safe deletion
 
-Status: draft, waiting for approval. Needs v3. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
+Status: approved on 2026-12-25; built, but not yet run on Windows. Needs v3. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
 
 ## Summary
 
@@ -44,43 +44,43 @@ Add `sapu delete`. It shows what it will remove, asks once about build output an
 
 ## Implementation steps
 
-- [ ] Task 1: Check one folder again
+- [x] Task 1: Check one folder again
     - What: the five checks in TECH.md for a saved folder, reusing the matching and verdict code.
     - Files: `internal/cleaner/recheck.go`, `internal/cleaner/recheck_test.go`, `internal/scanner/match.go`, `match_test.go`, `gradle.go`, `gradle_test.go` (last four in `internal/scanner/`)
     - Skills: `golang-security`, `golang-safety`, `golang-testing`
     - Verify: `go test -race -run TestRecheck ./internal/cleaner/...` passes, with a case where each check fails
 
-- [ ] Task 2: Delete one folder
+- [x] Task 2: Delete one folder
     - What: open each path part through `os.Root`, refuse links, and remove the last part.
     - Files: `internal/cleaner/delete.go`, `internal/cleaner/delete_test.go`, `AGENTS.md`
     - Skills: `golang-security`, `golang-error-handling`
     - Verify: `go test -race -run TestDelete ./internal/cleaner/...` passes, including links inside and outside the root
 
-- [ ] Task 3: Plan and run
+- [x] Task 3: Plan and run
     - What: choose folders by kind and type, then check and delete one at a time, collecting results. Preview uses the same plan and stops before deletion.
     - Files: `internal/cleaner/plan.go`, `plan_test.go`, `delete.go`, `delete_test.go` (same folder)
     - Skills: `golang-design-patterns`, `golang-context`, `golang-error-handling`
     - Verify: `go test -race ./internal/cleaner/...` passes, including one failing folder between two good ones
 
-- [ ] Task 4: Update the saved scan
+- [x] Task 4: Update the saved scan
     - What: remove deleted folders and keep the original scan date.
     - Files: `internal/store/store.go`, `internal/store/store_test.go`
     - Skills: `golang-error-handling`
     - Verify: `go test -race ./internal/store/...` passes
 
-- [ ] Task 5: Questions and report
+- [x] Task 5: Questions and report
     - What: the yes-or-no question, the terminal check, and the preview and result text.
     - Files: `cmd/prompt.go`, `cmd/prompt_test.go`, `internal/output/report.go`, `internal/output/report_test.go`, `go.mod`, `go.sum`
     - Skills: `golang-cli`, `golang-dependency-management`
     - Verify: `go test -race ./cmd/... ./internal/output/...` passes
 
-- [ ] Task 6: `sapu delete`
+- [x] Task 6: `sapu delete`
     - What: the complete flow, with an optional path, `--type`, `--dry-run` and exit codes.
     - Files: `cmd/delete.go`, `cmd/delete_test.go`, `cmd/root.go`
     - Skills: `golang-spf13-cobra`, `golang-cli`
     - Verify: `go test -race ./cmd/...` passes
 
-- [ ] Task 7: Safety tests from end to end
+- [x] Task 7: Safety tests from end to end
     - What: run the real command on temporary trees for every case in the PRD's test list, and compare the whole tree before and after. Check that `RemoveAll` appears only in `delete.go`.
     - Files: `cmd/delete_safety_test.go`
     - Skills: `golang-testing`, `golang-security`
@@ -93,7 +93,7 @@ Add `sapu delete`. It shows what it will remove, asks once about build output an
 | Symbolic link replaces a folder after the scan | Refused by the second check and again while opening |
 | Link inside a deleted folder | The link is removed, its target is kept |
 | Permission error or locked file | Reported as failed, the rest continue, exit `2` |
-| Nested modules | Matched folders are never inside each other, so order doesn't matter |
+| Nested modules | No built-in mapping puts one matched folder inside another, but a user's pattern can (v5). The inner folder goes first, and the outer one is kept if it holds a matched folder that isn't being deleted |
 | Nested Git repository | Skipped (P1), checked again |
 | Git removed since the scan | Folders in Git projects are skipped |
 | Edited or outdated saved scan | Only folders that pass every check now are deleted |
@@ -105,22 +105,22 @@ Add `sapu delete`. It shows what it will remove, asks once about build output an
 
 ## Test plan
 
-- [ ] R5: After one confirmation showing count and size, every eligible folder is deleted; only `y` or `yes` continues
+- [x] R5: After one confirmation showing count and size, every eligible folder is deleted; only `y` or `yes` continues
     - Tested in: Tasks 3, 5, 6
     - How: `TestPrompt` with `y`, `yes`, `Y`, `n`, `yep`, an empty line and end of input; `TestDelete` compares the question's text with the PRD example
-- [ ] R6: If any are found, a second question appears with “no” as the default; with none found, it doesn’t appear
+- [x] R6: If any are found, a second question appears with “no” as the default; with none found, it doesn’t appear
     - Tested in: Tasks 5, 6
     - How: `TestDelete` with and without dependencies, with an empty second answer, and with only dependencies
-- [ ] R7: In a Git project, a folder is deleted only if it holds no tracked file and Git ignores everything in it
+- [x] R7: In a Git project, a folder is deleted only if it holds no tracked file and Git ignores everything in it
     - Tested in: Tasks 1, 7
     - How: `TestDeleteSafety`: a tracked file in an ignored folder, an unignored file, a committed `vendor/`; the trees must be unchanged
-- [ ] R9: Types marked “Skipped” outside Git are never deleted there; other types need marker, name and confirmation
+- [x] R9: Types marked “Skipped” outside Git are never deleted there; other types need marker, name and confirmation
     - Tested in: Tasks 1, 7
     - How: `TestDeleteSafety` runs all 20 mappings outside Git
-- [ ] R10: `--dry-run` prints the same list as a real run and removes nothing
+- [x] R10: `--dry-run` prints the same list as a real run and removes nothing
     - Tested in: Tasks 3, 6
     - How: compare the list from both runs on identical trees; the tree is unchanged after the preview
-- [ ] R11: The mapping and Git checks run again just before each folder is deleted
+- [x] R11: The mapping and Git checks run again just before each folder is deleted
     - Tested in: Tasks 1, 7
     - How: scan, then remove the marker, commit a file, or remove the ignore entry; nothing is deleted
 - [ ] R12: Symbolic links are never followed during scan or delete
@@ -132,7 +132,7 @@ Add `sapu delete`. It shows what it will remove, asks once about build output an
 - [ ] R16: Without a terminal, `delete` refuses to run unless `--yes` is given, and keeps dependencies unless `--deps` is also given
     - Tested in: Task 6 (refusal only; completed in v5)
     - How: `TestDelete` with the terminal check returning false; exit `1` and nothing deleted
-- [ ] P1: A matched folder that contains another Git repository is skipped, and the reason names it
+- [x] P1: A matched folder that contains another Git repository is skipped, and the reason names it
     - Tested in: Tasks 1, 7
     - How: create the repository after the scan; the folder is kept
 

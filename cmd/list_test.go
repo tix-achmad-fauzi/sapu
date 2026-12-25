@@ -4,6 +4,8 @@ package cmd_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -199,9 +201,10 @@ func TestExecute_scanCannotSave(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			root := tree(t, tt.tree...)
+			config := t.TempDir()
 			tt.spoil(t)
 
-			got := execute(t.Context(), "scan", root)
+			got := executeIn(t.Context(), config, "scan", root)
 
 			assert.Equal(t, 1, got.code)
 			assert.Contains(t, got.stdout, root)
@@ -396,9 +399,10 @@ func TestExecute_listWithoutScan(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			config := t.TempDir()
 			tt.setup(t)
 
-			got := execute(t.Context(), "list")
+			got := executeIn(t.Context(), config, "list")
 
 			assert.Equal(t, 1, got.code)
 			assert.Empty(t, got.stdout)
@@ -486,4 +490,214 @@ func TestExecute_listEscapesTheSavedScan(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(got.stderr, "\n"), got.stderr)
 	// Header, type notice, gap, group with its total, gap and skipped group.
 	assert.Equal(t, 10, strings.Count(got.stdout, "\n"), got.stdout)
+}
+
+// listing is the JSON of "scan" and "list" as a script reads it.
+type listing struct {
+	SchemaVersion int    `json:"schema_version"`
+	Root          string `json:"root"`
+	ScannedAt     string `json:"scanned_at"`
+	Folders       []struct {
+		Path        string   `json:"path"`
+		Project     string   `json:"project"`
+		Types       []string `json:"types"`
+		Kind        string   `json:"kind"`
+		SizeBytes   int64    `json:"size_bytes"`
+		LastChanged *string  `json:"last_changed"`
+		Status      string   `json:"status"`
+		Reason      *string  `json:"reason"`
+	} `json:"folders"`
+	Totals struct {
+		BuildBytes      int64 `json:"build_bytes"`
+		DependencyBytes int64 `json:"dependency_bytes"`
+	} `json:"totals"`
+	Problems []struct {
+		Path    string `json:"path"`
+		Message string `json:"message"`
+	} `json:"problems"`
+}
+
+// decodeListing requires stdout to hold exactly one JSON document.
+func decodeListing(t *testing.T, stdout string) listing {
+	t.Helper()
+
+	decoder := json.NewDecoder(strings.NewReader(stdout))
+	decoder.DisallowUnknownFields()
+
+	var document listing
+
+	require.NoError(t, decoder.Decode(&document), stdout)
+	require.ErrorIs(t, decoder.Decode(new(any)), io.EOF, stdout)
+	assert.Equal(t, 1, document.SchemaVersion)
+	assert.NotNil(t, document.Folders, stdout)
+	assert.NotNil(t, document.Problems, stdout)
+
+	parsed, err := time.Parse(time.RFC3339, document.ScannedAt)
+	require.NoError(t, err)
+	assert.Equal(t, time.UTC, parsed.Location())
+
+	return document
+}
+
+// found returns the type, path and status of each folder of the document.
+func found(document listing) []string {
+	var folders []string
+
+	for _, folder := range document.Folders {
+		folders = append(folders, folder.Types[0]+" "+folder.Path+" "+folder.Status)
+	}
+
+	return folders
+}
+
+func TestExecute_json(t *testing.T) {
+	useCache(t)
+	// Outside Git a Makefile project is skipped.
+	root := tree(t, "pom.xml", "web/package.json", "c/Makefile", "c/build/")
+	write(t, root, "target/a.jar", make([]byte, 5))
+	write(t, root, "web/node_modules/m/index.js", make([]byte, 3))
+
+	build := "make " + filepath.Join(root, "c", "build") + " skipped"
+	target := "maven " + filepath.Join(root, "target") + " eligible"
+	modules := "node " + filepath.Join(root, "web", "node_modules") + " eligible"
+	all := []string{build, target, modules}
+
+	tests := []struct {
+		name string
+		args []string
+		code int
+		want []string
+		// totals are the build and the dependency bytes.
+		totals [2]int64
+	}{
+		{name: "scan", args: []string{"scan", root, "--json"}, code: 2, want: all, totals: [2]int64{5, 3}},
+		// Skipped folders don't change the exit code of list.
+		{name: "list", args: []string{"list", "--json"}, want: all, totals: [2]int64{5, 3}},
+		{
+			name: "list of one type", args: []string{"list", "--json", "--type", "node"},
+			want: []string{modules}, totals: [2]int64{0, 3},
+		},
+		{name: "list of a type with no folder", args: []string{"list", "--json", "--type", "rust"}},
+		{
+			name: "scan of one type", args: []string{"scan", root, "--json", "--type", "maven"},
+			want: []string{target}, totals: [2]int64{5, 0},
+		},
+		{name: "scan with nothing to find", args: []string{"scan", tree(t), "--json"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := execute(t.Context(), tt.args...)
+
+			require.Equal(t, tt.code, got.code, got.stderr)
+			assert.Empty(t, got.stderr)
+
+			document := decodeListing(t, got.stdout)
+			assert.Equal(t, tt.want, found(document))
+			totals := [2]int64{document.Totals.BuildBytes, document.Totals.DependencyBytes}
+			assert.Equal(t, tt.totals, totals)
+
+			for _, folder := range document.Folders {
+				assert.Equal(t, folder.Status == "skipped", folder.Reason != nil, folder.Path)
+				assert.True(t, filepath.IsAbs(folder.Path), folder.Path)
+				assert.True(t, filepath.IsAbs(folder.Project), folder.Project)
+				// A folder that was skipped before its walk was never measured.
+				assert.Equal(t, folder.Status == "skipped", folder.LastChanged == nil, folder.Path)
+			}
+		})
+	}
+
+	t.Run("false is no JSON", func(t *testing.T) {
+		got := execute(t.Context(), "list", "--json=false")
+
+		require.Equal(t, 0, got.code, got.stderr)
+		assert.True(t, strings.HasPrefix(got.stdout, "Scanned "), got.stdout)
+	})
+}
+
+// A folder that can't be read is warned about on stderr and listed in the
+// document.
+func TestExecute_jsonProblems(t *testing.T) {
+	useCache(t)
+	root := tree(t, "ok/pom.xml", "ok/target/", "locked/")
+	locked := filepath.Join(root, "locked")
+	lock(t, locked)
+
+	for _, tt := range []struct {
+		name string
+		args []string
+		code int
+	}{
+		{name: "scan", args: []string{"scan", root, "--json"}, code: 2},
+		{name: "list", args: []string{"list", "--json"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := execute(t.Context(), tt.args...)
+
+			require.Equal(t, tt.code, got.code, got.stderr)
+			assert.Contains(t, got.stderr, "Warning: "+locked+": ")
+
+			document := decodeListing(t, got.stdout)
+			require.Len(t, document.Problems, 1)
+			assert.Equal(t, locked, document.Problems[0].Path)
+			assert.Contains(t, document.Problems[0].Message, "permission denied")
+		})
+	}
+}
+
+// After a fatal error stdout is empty.
+func TestExecute_jsonFatal(t *testing.T) {
+	root := tree(t, "pom.xml", "target/")
+
+	tests := []struct {
+		name  string
+		setup func(t *testing.T)
+		args  []string
+	}{
+		{name: "missing path", args: []string{"scan", filepath.Join(root, "absent"), "--json"}},
+		{name: "unknown type", args: []string{"scan", root, "--json", "--type", "cobol"}},
+		{
+			name: "the scan can't be saved",
+			setup: func(t *testing.T) {
+				t.Helper()
+				create(t, useCache(t), "sapu")
+			},
+			args: []string{"scan", root, "--json"},
+		},
+		{
+			name:  "nothing saved",
+			setup: func(t *testing.T) { t.Helper(); useCache(t) },
+			args:  []string{"list", "--json"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.setup != nil {
+				tt.setup(t)
+			}
+
+			got := execute(t.Context(), tt.args...)
+
+			assert.Equal(t, 1, got.code)
+			assert.Empty(t, got.stdout)
+			assert.Contains(t, got.stderr, "Error: ")
+		})
+	}
+}
+
+func TestExecute_jsonOutputFails(t *testing.T) {
+	useCache(t)
+	root := tree(t, "pom.xml", "target/")
+
+	for _, args := range [][]string{{"scan", root, "--json"}, {"list", "--json"}} {
+		t.Run(args[0], func(t *testing.T) {
+			var stderr bytes.Buffer
+
+			code := cmd.Execute(t.Context(), args, brokenWriter{}, &stderr)
+
+			assert.Equal(t, 1, code)
+			assert.Contains(t, stderr.String(), "writing JSON: disk full")
+		})
+	}
 }

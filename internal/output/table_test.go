@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/tix-achmad-fauzi/sapu/internal/mapping"
 	"github.com/tix-achmad-fauzi/sapu/internal/output"
 	"github.com/tix-achmad-fauzi/sapu/internal/scanner"
 )
@@ -585,6 +586,89 @@ func TestTable_writeErrors(t *testing.T) {
 	// Fail at every write in turn, so that no failure can get lost.
 	for accepted := range writes {
 		err := output.Table(&failingWriter{left: accepted}, folders, "", now)
+
+		require.ErrorIs(t, err, errFull, "after %d writes", accepted)
+	}
+}
+
+func TestMappings(t *testing.T) {
+	t.Parallel()
+
+	const userFile = "/home/ann/.config/sapu/mappings.yaml"
+
+	tests := []struct {
+		name     string
+		mappings []mapping.Mapping
+		userFile string
+		want     []string
+	}{
+		{
+			name: "in the order given, with empty lists marked",
+			mappings: []mapping.Mapping{
+				{
+					Name: "zig", Source: mapping.SourceBuiltIn, Markers: []string{"build.zig"},
+					Outputs: []string{"zig-out", "out"}, Dependencies: []string{"zig-pkg"},
+				},
+				{
+					Name: "node", Source: mapping.SourceUser, Markers: []string{"package.json", "*.node"},
+					Dependencies: []string{}, RequireGit: true,
+				},
+			},
+			userFile: userFile,
+			want: []string{
+				"TYPE   SOURCE     MARKERS                OUTPUTS        DEPENDENCIES   REQUIRES GIT",
+				"zig    built-in   build.zig              zig-out, out   zig-pkg        no",
+				"node   user       package.json, *.node   -              -              yes",
+				"",
+				"User mappings file: " + userFile,
+			},
+		},
+		{
+			name:     "none active",
+			userFile: userFile,
+			want:     []string{"No active mappings.", "", "User mappings file: " + userFile},
+		},
+		{
+			name: "text from the user's file and its path are escaped",
+			mappings: []mapping.Mapping{{
+				Name: "a\tb", Source: mapping.SourceUser, Markers: []string{"m\x1b[2J"},
+				Outputs: []string{"o\np"}, Dependencies: []string{"d\u202e"},
+			}},
+			userFile: "/home/a\x1bnn/mappings.yaml",
+			want: []string{
+				"TYPE   SOURCE   MARKERS    OUTPUTS   DEPENDENCIES   REQUIRES GIT",
+				`a\tb   user     m\x1b[2J   o\np      d\u202e        no`,
+				"",
+				`User mappings file: /home/a\x1bnn/mappings.yaml`,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var out strings.Builder
+
+			require.NoError(t, output.Mappings(&out, tt.mappings, tt.userFile))
+
+			assert.Equal(t, strings.Join(tt.want, "\n")+"\n", out.String())
+		})
+	}
+}
+
+func TestMappings_writeErrors(t *testing.T) {
+	t.Parallel()
+
+	mappings := []mapping.Mapping{{Name: "maven"}, {Name: "gradle"}}
+	counter := &failingWriter{left: 1000}
+	require.NoError(t, output.Mappings(counter, mappings, "file"))
+
+	writes := 1000 - counter.left
+	require.Positive(t, writes)
+
+	for accepted := range writes {
+		err := output.Mappings(&failingWriter{left: accepted}, mappings, "file")
 
 		require.ErrorIs(t, err, errFull, "after %d writes", accepted)
 	}

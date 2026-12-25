@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/tix-achmad-fauzi/sapu/internal/scanner"
@@ -27,6 +28,10 @@ const (
 
 // ErrNoScan is the error of Load when no scan has been saved.
 var ErrNoScan = errors.New("no saved scan: run `sapu scan` first")
+
+// ErrScanChanged is the error of RemoveFolders when the saved scan is another one
+// than the folders were taken from.
+var ErrScanChanged = errors.New("another scan has been saved meanwhile")
 
 // Scan is the result of one scan, as it is kept between runs.
 type Scan struct {
@@ -131,6 +136,34 @@ func Load(cacheDir string) (Scan, error) {
 	}
 
 	return scan, nil
+}
+
+// RemoveFolders takes the folders at paths, which have been deleted, out of the
+// saved scan below cacheDir, and keeps the rest of it. used is the scan they were
+// taken from. A saved scan of another time or root replaced it, and is left as it
+// is, with ErrScanChanged. On any error the saved scan is unchanged.
+func RemoveFolders(cacheDir string, used Scan, paths []string) error {
+	saved, err := Load(cacheDir)
+	if err != nil {
+		return fmt.Errorf("updating the saved scan: %w", err)
+	}
+
+	// Equal compares the instant, whatever the time zone it is written in.
+	if !saved.ScannedAt.Equal(used.ScannedAt) || saved.Root != used.Root {
+		return fmt.Errorf("updating the saved scan: %w", ErrScanChanged)
+	}
+
+	// Taken from the saved folders, not from used, so that the folders another
+	// run removed from this scan stay removed.
+	saved.Folders = slices.DeleteFunc(saved.Folders, func(folder scanner.Folder) bool {
+		return slices.Contains(paths, folder.Path)
+	})
+
+	if err := Save(cacheDir, saved); err != nil {
+		return fmt.Errorf("updating the saved scan: %w", err)
+	}
+
+	return nil
 }
 
 // scanPath is the path of the saved scan.

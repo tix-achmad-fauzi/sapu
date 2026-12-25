@@ -47,6 +47,7 @@ func entry(name string, markers, outputs, dependencies []string, requireGit bool
 		Outputs:      outputs,
 		Dependencies: dependencies,
 		RequireGit:   requireGit,
+		Source:       mapping.SourceBuiltIn,
 	}
 }
 

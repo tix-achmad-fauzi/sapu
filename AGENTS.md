@@ -27,7 +27,8 @@ These protect users' files. Never weaken them to make a test pass or a task simp
 - **Nested repositories.** Skip a folder that is or contains another Git repository, bare ones included,
   in or outside a Git project.
 - **Check again.** Repeat the mapping and Git checks just before each deletion.
-- **Stay inside the path.** Delete through `os.Root`, and never follow symbolic links.
+- **Stay inside the path.** Delete through `os.Root`, and never follow symbolic links. `os.Root`
+  still follows a link that stays inside the root, so check every part of the path.
 - **Dependencies are separate.** Never delete them without their own confirmation or `--deps`.
 - **Grouping is display only.** A module's root project never affects what gets deleted.
 - **No network calls and no usage tracking.**

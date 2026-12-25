@@ -94,6 +94,8 @@ Use `filepath.IsLocal` in addition to explicit checks, so that every platform re
 
 The PRD doesn't describe `--deps` without `--yes` in detail; one combined question is **decided here**. `--yes` never skips a safety check.
 
+`--dry-run` wins over `--yes`. Alone or with `--deps` it previews both kinds; `--yes --dry-run` without `--deps` shows dependencies as kept, as that command would leave them.
+
 ## JSON output
 
 Separate types in `internal/output`, so the saved-scan format can change without breaking scripts. `schema_version` starts at `1`. Sizes are bytes, times are RFC 3339 in UTC, and paths are absolute.
@@ -122,10 +124,12 @@ Separate types in `internal/output`, so the saved-scan format can change without
 }
 ```
 
-- `delete` uses the same folder objects with `status` set to `deleted`, `would-delete`, `kept`, `skipped` or `failed`, and adds `freed_bytes` and `dry_run`.
+- `delete` uses the same folder objects with `status` set to `deleted`, `would-delete`, `kept`, `skipped`, `failed`, `gone` (it no longer existed) or `not-reached` (an interrupt came first), and adds `freed_bytes` and `dry_run`. With `--dry-run`, `freed_bytes` is `0`.
+- `last_changed` is `null` when the scan could not find it out.
 - `mappings` prints `schema_version`, `user_file` and `mappings`, each with `source` set to `built-in` or `user`.
+- `totals` adds up the folders that the scan found eligible, in `delete` too.
 - Empty lists are `[]`, never `null`.
-- stdout holds one JSON document. Questions, warnings and errors go to stderr. After a fatal error stdout is empty.
+- stdout holds one JSON document. Questions, warnings and errors go to stderr. After a fatal error stdout is empty, with one exception: a real `delete` that stops after deleting has started still prints its document, so that a script learns what is gone.
 - Exit codes don't change with `--json`.
 
 ## Security

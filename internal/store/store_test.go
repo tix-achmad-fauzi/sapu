@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -403,4 +404,161 @@ func TestLoad_rejected(t *testing.T) {
 			assert.Zero(t, got)
 		})
 	}
+}
+
+func TestRemoveFolders(t *testing.T) {
+	t.Parallel()
+
+	const parser, web = "/home/me/projects/parser/target", "/home/me/projects/web/node_modules"
+
+	tests := []struct {
+		name  string
+		paths []string
+		// kept are the indexes of the sample's folders that stay.
+		kept []int
+	}{
+		{name: "one folder", paths: []string{parser}, kept: []int{1}},
+		{name: "every folder", paths: []string{web, parser}},
+		{name: "no folder", kept: []int{0, 1}},
+		{name: "a folder named twice", paths: []string{web, web}, kept: []int{0}},
+		{
+			name:  "paths that are not in the scan",
+			paths: []string{"/home/me/projects/parser", parser + "/x", "/elsewhere"},
+			kept:  []int{0, 1},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cacheDir := t.TempDir()
+			require.NoError(t, Save(cacheDir, sample()))
+
+			require.NoError(t, RemoveFolders(cacheDir, sample(), tt.paths))
+
+			// The time, root, types and problems stay as they were.
+			want := sample()
+			want.Folders = nil
+
+			for _, index := range tt.kept {
+				want.Folders = append(want.Folders, sample().Folders[index])
+			}
+
+			got, err := Load(cacheDir)
+			require.NoError(t, err)
+			assert.Equal(t, want, got)
+			assertOnlyScan(t, cacheDir)
+		})
+	}
+}
+
+func TestRemoveFolders_again(t *testing.T) {
+	t.Parallel()
+
+	cacheDir := t.TempDir()
+	require.NoError(t, Save(cacheDir, sample()))
+
+	// Two runs that loaded the same scan each remove their own folder.
+	require.NoError(t, RemoveFolders(cacheDir, sample(), []string{sample().Folders[0].Path}))
+	require.NoError(t, RemoveFolders(cacheDir, sample(), []string{sample().Folders[1].Path}))
+
+	data, err := os.ReadFile(savedFile(cacheDir))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), `"folders": []`)
+
+	got, err := Load(cacheDir)
+	require.NoError(t, err)
+	assert.Empty(t, got.Folders)
+	assert.Equal(t, sample().Problems, got.Problems)
+}
+
+// The scan that was just made holds its time in the local zone, with a reading
+// of the monotonic clock. It is still the one that was saved.
+func TestRemoveFolders_scanThatWasNotLoaded(t *testing.T) {
+	t.Parallel()
+
+	cacheDir := t.TempDir()
+	used := sample()
+	used.ScannedAt = time.Now()
+	require.NoError(t, Save(cacheDir, used))
+
+	require.NoError(t, RemoveFolders(cacheDir, used, []string{used.Folders[0].Path}))
+
+	got, err := Load(cacheDir)
+	require.NoError(t, err)
+	assert.Len(t, got.Folders, 1)
+}
+
+func TestRemoveFolders_leavesTheSavedScan(t *testing.T) {
+	t.Parallel()
+
+	// A time that can be read, but not written again in UTC.
+	const lastYear = "9999-12-31T23:00:00-05:00"
+
+	unwritable := strings.Replace(sampleJSON, "2026-04-20T08:00:00Z", lastYear, 1)
+
+	tests := []struct {
+		name  string
+		saved string
+		used  func(*Scan)
+		want  string
+		is    error
+	}{
+		{
+			name:  "a later scan of the same folder",
+			saved: sampleJSON,
+			used:  func(s *Scan) { s.ScannedAt = s.ScannedAt.Add(-time.Nanosecond) },
+			want:  "updating the saved scan: ",
+			is:    ErrScanChanged,
+		},
+		{
+			name:  "a scan of another folder",
+			saved: sampleJSON,
+			used:  func(s *Scan) { s.Root = "/home/me" },
+			want:  "updating the saved scan: ",
+			is:    ErrScanChanged,
+		},
+		{name: "a damaged file", saved: "{", want: "the file is damaged"},
+		{name: "a write that fails", saved: unwritable, want: "year outside of range"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cacheDir := t.TempDir()
+			write(t, cacheDir, tt.saved)
+
+			used := sample()
+			if tt.used != nil {
+				tt.used(&used)
+			}
+
+			// The first folder, with the time that can't be written, stays.
+			err := RemoveFolders(cacheDir, used, []string{used.Folders[1].Path})
+
+			require.ErrorContains(t, err, "updating the saved scan: ")
+			require.ErrorContains(t, err, tt.want)
+
+			if tt.is != nil {
+				require.ErrorIs(t, err, tt.is)
+			}
+
+			data, readErr := os.ReadFile(savedFile(cacheDir))
+			require.NoError(t, readErr)
+			assert.Equal(t, tt.saved, string(data))
+			assertOnlyScan(t, cacheDir)
+		})
+	}
+}
+
+func TestRemoveFolders_noSavedScan(t *testing.T) {
+	t.Parallel()
+
+	cacheDir := t.TempDir()
+
+	require.ErrorIs(t, RemoveFolders(cacheDir, sample(), nil), ErrNoScan)
+	assert.NoFileExists(t, savedFile(cacheDir))
+	require.ErrorContains(t, RemoveFolders("", sample(), nil), "no cache folder")
 }

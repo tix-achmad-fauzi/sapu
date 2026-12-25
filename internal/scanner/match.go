@@ -58,6 +58,8 @@ const (
 	ReasonNestedRepo ReasonCode = "nested-repo"
 	// ReasonUnreadable is a folder that can't be read completely.
 	ReasonUnreadable ReasonCode = "unreadable"
+	// ReasonChanged is a folder that is no longer what the saved scan says.
+	ReasonChanged ReasonCode = "changed"
 )
 
 // Reason explains why a folder is skipped. The zero value means no reason.
@@ -84,7 +86,8 @@ type Checker interface {
 type Folder struct {
 	// Path is the absolute path of the matched folder.
 	Path string
-	// Module is the absolute path of the folder holding the marker.
+	// Module is the absolute path of the folder holding the marker, or, for a
+	// Gradle module without a build file, the folder holding src and build.
 	Module string
 	// Project is the absolute path of the root project: the topmost folder, from
 	// the scanned one down to Module, that declares a multi-module build, or
@@ -93,8 +96,8 @@ type Folder struct {
 	Project string
 	// Evidence is the absolute path of the file that proved the type. It is
 	// normally the marker in Module, of the first of Types that Module matches;
-	// for a Gradle module without a build file it is the settings file in a
-	// parent folder.
+	// for a Gradle module without a build file it is the settings file in Module
+	// or in a folder above it.
 	Evidence string
 	// Types lists every matching type, in mapping order.
 	Types []string
@@ -118,6 +121,119 @@ type Problem struct {
 	Err  error
 }
 
+// Match says what a scan of root with the mappings finds at path. It matches as
+// that scan does, but reads only the folders on the way from root to path, and
+// those that the mappings look into from them. It reports false if the scan
+// would not find the folder: nothing matches it, it is not there as a real
+// folder under that name, or it lies where the scan doesn't go, as below a link,
+// .git or another matched folder.
+//
+// root must be written as Result.Root is. The folder has no verdict, so its
+// Status, Reason, Size and LastChanged are zero. Match fails if ctx is
+// cancelled, or if a folder on the way can't be read whole.
+func Match(ctx context.Context, root, path string, mappings []mapping.Mapping) (Folder, bool, error) {
+	m, wanted, err := matchWay(ctx, root, path, mappings)
+	if err != nil || m == nil {
+		return Folder{}, false, err
+	}
+
+	folders, _ := m.result()
+	at := slices.IndexFunc(folders, func(f Folder) bool { return f.Path == wanted })
+
+	if at < 0 {
+		return Folder{}, false, nil
+	}
+
+	return folders[at], true, nil
+}
+
+// MatchInside says which folders a scan of root with the mappings finds inside
+// the folder at path, at any depth, sorted by path. A scan does not enter a
+// matched folder, so only a mapping pattern of several parts, of a module above
+// it, finds a folder there. For a path that the scan would enter instead, the
+// answer lacks what the modules inside it would add. There is none for the root
+// itself or a path outside it.
+//
+// root must be written as Result.Root is, and the folders have no verdict, as
+// with Match. MatchInside fails if ctx is cancelled, or if a folder on the way,
+// the one at path, or one that a mapping looks into inside it can't be read
+// whole: the answer could then lack a folder.
+func MatchInside(ctx context.Context, root, path string, mappings []mapping.Mapping) ([]Folder, error) {
+	m, wanted, err := matchWay(ctx, root, path, mappings)
+	if err != nil || m == nil {
+		return nil, err
+	}
+
+	folders, problems := m.result()
+	inside := wanted + string(filepath.Separator)
+
+	for _, problem := range problems {
+		if problem.Path == wanted || strings.HasPrefix(problem.Path, inside) {
+			return nil, fmt.Errorf("matching inside %s: %w", path, problem.Err)
+		}
+	}
+
+	return slices.DeleteFunc(folders, func(f Folder) bool { return !strings.HasPrefix(f.Path, inside) }), nil
+}
+
+// matchWay matches root and the folders on the way from it to path, and returns
+// the matcher with path as a scan would write it, tidied. There is no matcher
+// for a path that is not below root.
+func matchWay(ctx context.Context, root, path string, mappings []mapping.Mapping) (*matcher, string, error) {
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return nil, "", fmt.Errorf("matching %s: %w", path, err)
+	}
+
+	if rel == "." || !filepath.IsLocal(rel) {
+		return nil, "", nil
+	}
+
+	m := newMatcher(mappings)
+	if err := m.follow(ctx, root, strings.Split(rel, string(filepath.Separator))); err != nil {
+		return nil, "", fmt.Errorf("matching %s: %w", path, err)
+	}
+
+	return m, filepath.Join(root, rel), nil
+}
+
+// follow matches root and the folders below it on the way to the folder that
+// names spells out, as far as the walk would go. A module met on the way may
+// still record that folder where the walk itself stops, through a mapping
+// pattern of several parts.
+func (m *matcher) follow(ctx context.Context, root string, names []string) error {
+	// Listed as walk lists it, so that a junction is read as its target.
+	entries, err := os.ReadDir(strings.TrimSuffix(root, string(filepath.Separator)) + string(filepath.Separator))
+	if err != nil {
+		return err
+	}
+
+	m.listed[root] = entries
+	dir := root
+
+	for _, name := range names {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		entries := m.read(dir)
+		// A marker may be among what was not read.
+		if err := m.problems[dir]; err != nil {
+			return fmt.Errorf("%s: %w", dir, err)
+		}
+
+		m.matchDir(dir)
+		dir = filepath.Join(dir, name)
+
+		// The walk goes no further, so nothing below is a module.
+		if !slices.Contains(m.children(filepath.Dir(dir), entries), dir) {
+			break
+		}
+	}
+
+	return nil
+}
+
 // matcher collects the matches and problems of one or more modules.
 type matcher struct {
 	mappings []mapping.Mapping
@@ -127,6 +243,9 @@ type matcher struct {
 	listed map[string][]fs.DirEntry
 	// roots holds the root project of each folder that has one.
 	roots map[string]string
+	// settings holds the nearest Gradle settings file above each folder that
+	// has one.
+	settings map[string]string
 }
 
 // candidate is a matched folder whose types are not named yet.
@@ -143,6 +262,7 @@ func newMatcher(mappings []mapping.Mapping) *matcher {
 		problems: map[string]error{},
 		listed:   map[string][]fs.DirEntry{},
 		roots:    map[string]string{},
+		settings: map[string]string{},
 	}
 }
 
@@ -152,10 +272,15 @@ func newMatcher(mappings []mapping.Mapping) *matcher {
 func (m *matcher) matchDir(dir string) {
 	entries := m.read(dir)
 	m.group(dir, entries)
+	settings := m.coveringSettings(dir, entries)
 
 	for index, mp := range m.mappings {
 		marker := findMarker(entries, mp.Markers)
 		if marker == "" {
+			if mp.Name == gradleType {
+				m.addWithoutBuildFile(dir, settings, index, entries)
+			}
+
 			continue
 		}
 
@@ -224,9 +349,11 @@ func (m *matcher) keep(dir string, entries []fs.DirEntry, err error) {
 // add records the folders that the mapping entries name, of the module proved by
 // the file marker.
 func (m *matcher) add(module, marker string, index int, entries []string, kind Kind) {
+	evidence := filepath.Join(module, marker)
+
 	for _, entry := range entries {
 		for _, dir := range m.folders(module, strings.Split(entry, "/")) {
-			m.record(module, marker, dir, index, kind)
+			m.record(module, evidence, dir, index, kind)
 		}
 	}
 }
@@ -255,9 +382,9 @@ func (m *matcher) folders(base string, segments []string) []string {
 }
 
 // record adds a match. Where types disagree about a folder, the more cautious
-// answer wins. The module is the one given last, and the evidence the marker
+// answer wins. The module is the one given last, and the evidence the file
 // given first for that module.
-func (m *matcher) record(module, marker, dir string, index int, kind Kind) {
+func (m *matcher) record(module, evidence, dir string, index int, kind Kind) {
 	match, ok := m.found[dir]
 	if !ok {
 		match = &candidate{folder: Folder{Path: dir, Kind: kind}}
@@ -267,7 +394,7 @@ func (m *matcher) record(module, marker, dir string, index int, kind Kind) {
 	if match.folder.Module != module {
 		match.folder.Module = module
 		match.folder.Project = cmp.Or(m.roots[module], module)
-		match.folder.Evidence = filepath.Join(module, marker)
+		match.folder.Evidence = evidence
 	}
 
 	if at, ok := slices.BinarySearch(match.types, index); !ok {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"path/filepath"
 	"strings"
 )
 
@@ -13,11 +14,26 @@ func (m Mapping) Validate() error {
 		return errors.New("mapping has no name")
 	}
 
-	if err := m.validateEntries(); err != nil {
+	if err := m.check(); err != nil {
 		return fmt.Errorf("mapping %q: %w", m.Name, err)
 	}
 
 	return nil
+}
+
+// check is Validate for a mapping that has a name, with errors that don't name
+// it.
+func (m Mapping) check() error {
+	// The name is what --type takes.
+	if strings.ContainsFunc(m.Name, func(r rune) bool { return !isNameRune(r) }) {
+		return errors.New(`name may only have a-z, 0-9, "-" and "_"`)
+	}
+
+	return m.validateEntries()
+}
+
+func isNameRune(r rune) bool {
+	return r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_'
 }
 
 func (m Mapping) validateEntries() error {
@@ -64,13 +80,18 @@ func validateMarker(marker string) error {
 		return fmt.Errorf("invalid pattern: %w", err)
 	}
 
+	if onlyWildcards(marker) {
+		return errors.New("is made only of wildcards, so any file would prove the type")
+	}
+
 	return nil
 }
 
 // validateFolder accepts a relative path that always stays below the module
-// folder, never names the module folder itself and can't match a ".git" folder.
-// The checks don't depend on the operating system, so a mapping means the same
-// everywhere.
+// folder, never names the module folder itself, can't match a ".git" folder and
+// names something in each part. The explicit checks don't depend on the
+// operating system, so a mapping means the same everywhere; filepath.IsLocal
+// adds what only the running system knows, such as "NUL" on Windows.
 func validateFolder(folder string) error {
 	switch {
 	case folder == "":
@@ -79,18 +100,34 @@ func validateFolder(folder string) error {
 		return errors.New("is absolute")
 	case strings.Contains(folder, `\`):
 		return errors.New(`must use "/" as the separator`)
+	case strings.Contains(folder, ":"):
+		return errors.New(`contains ":"`)
 	case strings.Contains(folder, ".."):
 		return errors.New(`contains ".."`)
+	case !filepath.IsLocal(filepath.FromSlash(folder)):
+		return errors.New("is not a path below the module folder")
 	}
 
 	for segment := range strings.SplitSeq(folder, "/") {
-		if segment == "" || segment == "." {
-			return errors.New(`has an empty or "." part`)
+		if err := validateSegment(segment); err != nil {
+			return err
 		}
+	}
 
-		// The Git check reports nothing for ".git", so it can't protect it.
-		// Lowercasing covers file systems that ignore case.
-		matchesGit, err := path.Match(strings.ToLower(segment), ".git")
+	return nil
+}
+
+// validateSegment accepts one part of a folder: a name or a path.Match pattern
+// for one.
+func validateSegment(segment string) error {
+	if segment == "" || segment == "." {
+		return errors.New(`has an empty or "." part`)
+	}
+
+	// The Git check reports nothing for ".git", so it can't protect it. As
+	// written finds "[^G]", and lowercased covers file systems that ignore case.
+	for _, pattern := range []string{segment, strings.ToLower(segment)} {
+		matchesGit, err := path.Match(pattern, ".git")
 		if err != nil {
 			return fmt.Errorf("invalid pattern: %w", err)
 		}
@@ -100,7 +137,31 @@ func validateFolder(folder string) error {
 		}
 	}
 
+	if onlyWildcards(segment) {
+		return errors.New("has a part made only of wildcards")
+	}
+
 	return nil
+}
+
+// onlyWildcards reports whether pattern, which path.Match must accept and which
+// has no "\", names nothing: it has a "*", "?" or "[...]" and, outside them, no
+// character but dots.
+func onlyWildcards(pattern string) bool {
+	inClass, wildcard := false, false
+
+	for _, r := range pattern {
+		switch {
+		case inClass:
+			inClass = r != ']'
+		case r == '*' || r == '?' || r == '[':
+			inClass, wildcard = r == '[', true
+		case r != '.':
+			return false
+		}
+	}
+
+	return wildcard
 }
 
 func hasDriveLetter(folder string) bool {

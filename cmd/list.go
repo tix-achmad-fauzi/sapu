@@ -14,24 +14,28 @@ import (
 	"github.com/tix-achmad-fauzi/sapu/internal/store"
 )
 
-func newListCmd() *cobra.Command {
-	var types []string
+func newListCmd(configDir func() (string, error)) *cobra.Command {
+	var (
+		types  []string
+		asJSON bool
+	)
 
 	list := &cobra.Command{
 		Use:   "list",
 		Short: "Show the last scan again, without searching the disk",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runList(cmd, types)
+			return runList(cmd, configDir, types, asJSON)
 		},
 	}
 	addTypeFlag(list, &types)
+	addJSONFlag(list, &asJSON)
 
 	return list
 }
 
-func runList(cmd *cobra.Command, values []string) error {
-	_, types, err := typeFilter(cmd, values)
+func runList(cmd *cobra.Command, configDir func() (string, error), values []string, asJSON bool) error {
+	_, types, err := typeFilter(cmd, configDir, values)
 	if err != nil {
 		return err
 	}
@@ -41,12 +45,12 @@ func runList(cmd *cobra.Command, values []string) error {
 		return err
 	}
 
-	if err := writeHeader(cmd.OutOrStdout(), scan); err != nil {
-		return err
-	}
-
-	folders := scanner.FilterTypes(scan.Folders, types)
-	if err := output.Table(cmd.OutOrStdout(), folders, homeDir(), time.Now()); err != nil {
+	if asJSON {
+		scan.Folders = scanner.FilterTypes(scan.Folders, types)
+		if err := output.ListingJSON(cmd.OutOrStdout(), scan); err != nil {
+			return err
+		}
+	} else if err := showSaved(cmd.OutOrStdout(), scan, types); err != nil {
 		return err
 	}
 
@@ -54,6 +58,16 @@ func runList(cmd *cobra.Command, values []string) error {
 	printProblems(cmd, scan.Problems)
 
 	return nil
+}
+
+// showSaved writes the folders of the types of a saved scan, below a line that
+// says when and where it was made.
+func showSaved(w io.Writer, scan store.Scan, types []string) error {
+	if err := writeHeader(w, scan); err != nil {
+		return err
+	}
+
+	return output.Table(w, scanner.FilterTypes(scan.Folders, types), homeDir(), time.Now())
 }
 
 // loadScan reads the saved scan from the user's cache folder.
