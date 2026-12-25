@@ -1,0 +1,8 @@
+{
+  "unverified": "Zig was not installed where this was written; no real build has been observed",
+  "folders": [
+    {"path": ".zig-cache", "types": ["zig"], "kind": "build", "status": "eligible"},
+    {"path": "zig-out", "types": ["zig"], "kind": "build", "status": "eligible"},
+    {"path": "zig-pkg", "types": ["zig"], "kind": "dependency", "status": "eligible"}
+  ]
+}

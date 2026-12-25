@@ -1298,7 +1298,9 @@ func safetyArguments(call *ast.CallExpr) string {
 }
 
 // Only internal/cleaner/delete.go removes anything that sapu did not make: the
-// store removes the temporary file that it could not put in place.
+// store removes the temporary file that it could not put in place. The samples'
+// runner is a developer tool that is never part of sapu, and it removes only
+// temporary folders that it made.
 func TestDeleteSafety_onlyOneFileRemoves(t *testing.T) {
 	var found []string
 
@@ -1332,5 +1334,6 @@ func TestDeleteSafety_onlyOneFileRemoves(t *testing.T) {
 	assert.Equal(t, []string{
 		"internal/cleaner/delete.go: removeBelow: dir.RemoveAll(name)",
 		"internal/store/store.go: replace: os.Remove(file.Name())",
+		"testdata/samples/runner/main.go: remove: os.RemoveAll(dir)",
 	}, found)
 }

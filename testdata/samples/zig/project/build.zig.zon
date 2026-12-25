@@ -1,0 +1,8 @@
+.{
+    .name = .hello,
+    .version = "1.0.0",
+    .fingerprint = 0x3610a6865a9d0001,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{},
+    .paths = .{"build.zig", "build.zig.zon", "main.zig"},
+}

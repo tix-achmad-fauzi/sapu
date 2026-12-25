@@ -1,0 +1,114 @@
+# Really builds the sample project of every built-in type and checks what sapu
+# finds in it. It isn't part of every change, because it downloads toolchains and
+# their packages. The tools are not pinned on purpose: the weekly run is what
+# reports that a new version builds into other folders.
+name: Samples
+
+on:
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - internal/mapping/**
+      - testdata/samples/**
+      - .github/workflows/samples.yml
+  pull_request:
+    paths:
+      - internal/mapping/**
+      - testdata/samples/**
+      - .github/workflows/samples.yml
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    name: List the types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      types: ${{ steps.types.outputs.types }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+
+      - name: Test the runner
+        run: go test -race -count=1 ./testdata/samples/runner
+
+      # Asked of sapu, so that a type without a sample fails below.
+      - name: List the types
+        id: types
+        shell: bash
+        run: |
+          types=$(go run . mappings --json | jq -c '[.mappings[].name]')
+          echo "types=$types" >> "$GITHUB_OUTPUT"
+
+  sample:
+    name: Sample (${{ matrix.type }})
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        type: ${{ fromJSON(needs.list.outputs.types) }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+
+      # The other tools are already on GitHub's Ubuntu runners.
+      - name: Install uv
+        if: matrix.type == 'python'
+        run: pipx install uv
+
+      - name: Install Meson and Ninja
+        if: matrix.type == 'meson'
+        run: |
+          pipx install meson
+          pipx install ninja
+
+      # zig-pkg needs Zig 0.16 or newer.
+      - name: Install Zig
+        if: matrix.type == 'zig'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install 'ziglang>=0.16'
+          "$RUNNER_TEMP/zig/bin/python" -c 'import os, ziglang; print(os.path.dirname(ziglang.__file__))' >> "$GITHUB_PATH"
+
+      - name: Install Flutter
+        if: matrix.type == 'flutter'
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Install Odin
+        if: matrix.type == 'odin'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download --repo odin-lang/Odin --pattern 'odin-linux-amd64-*.tar.gz'
+          mkdir odin
+          tar -xzf odin-linux-amd64-*.tar.gz -C odin
+          dirname "$(find "$PWD/odin" -type f -name odin -perm -u+x | head -n 1)" >> "$GITHUB_PATH"
+
+      # The type comes through the environment, never into the script's text.
+      - name: Build the sample and scan it
+        env:
+          TYPE: ${{ matrix.type }}
+        run: go run ./testdata/samples/runner -v "$TYPE"

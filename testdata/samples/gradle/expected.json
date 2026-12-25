@@ -1,0 +1,5 @@
+{
+  "folders": [
+    {"path": "build", "types": ["gradle"], "kind": "build", "status": "eligible"}
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "folders": [
+    {"path": "target", "types": ["maven"], "kind": "build", "status": "eligible"}
+  ]
+}

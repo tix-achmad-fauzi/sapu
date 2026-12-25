@@ -1,0 +1,6 @@
+{
+  "folders": [
+    {"path": "build", "types": ["cmake"], "kind": "build", "status": "eligible"},
+    {"path": "cmake-build-debug", "types": ["cmake"], "kind": "build", "status": "eligible"}
+  ]
+}

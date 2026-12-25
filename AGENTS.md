@@ -97,3 +97,19 @@ golangci-lint run ./...   # needs golangci-lint and a .golangci.yml
 go build ./...
 go test -race ./...
 ```
+
+## Release commands
+
+Pushing a `v*` tag publishes a release: `.github/workflows/release.yml` runs the tests, then
+GoReleaser, and takes the notes from the version's section of `CHANGELOG.md`. Tag or push only when
+the user asks.
+
+```bash
+# Check the configuration and build every archive into dist/. Publishes nothing.
+go run github.com/goreleaser/goreleaser/v2@v2.20.7 check
+go run github.com/goreleaser/goreleaser/v2@v2.20.7 release --snapshot --clean
+
+# After the version's date is in CHANGELOG.md and committed:
+git tag -a v0.1.0 -m v0.1.0
+git push origin v0.1.0
+```

@@ -1,0 +1,5 @@
+{
+  "folders": [
+    {"path": "vendor", "types": ["php"], "kind": "dependency", "status": "eligible"}
+  ]
+}

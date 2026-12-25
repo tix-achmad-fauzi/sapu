@@ -1,0 +1,8 @@
+{
+  "unverified": "its npm packages were not available offline where this was written; no real build has been observed",
+  "folders": [
+    {"path": "node_modules", "types": ["node"], "kind": "dependency", "status": "eligible"},
+    {"path": "public/build", "types": ["laravel"], "kind": "build", "status": "eligible"},
+    {"path": "vendor", "types": ["php"], "kind": "dependency", "status": "eligible"}
+  ]
+}

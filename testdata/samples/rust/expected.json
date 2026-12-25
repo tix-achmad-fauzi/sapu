@@ -1,0 +1,5 @@
+{
+  "folders": [
+    {"path": "target", "types": ["rust"], "kind": "build", "status": "eligible"}
+  ]
+}

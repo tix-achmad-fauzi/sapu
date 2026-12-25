@@ -1,6 +1,6 @@
 # Plan, phase 6: public release
 
-Status: draft, waiting for approval. Needs v5. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
+Status: approved on 2026-12-25; partly built. Open: real builds of 11 samples (Tasks 2 and 3), the README's install commands (Task 4) and the release (Task 7) all need the repository on GitHub. Needs v5. Read with [PRD.md](PRD.md) and [TECH.md](TECH.md).
 
 ## Summary
 
@@ -41,7 +41,7 @@ Nothing here contradicts the source PRD. The license and the automated tests, bo
 
 ## Implementation steps
 
-- [ ] Task 1: Version information
+- [x] Task 1: Version information
     - What: `sapu --version`, from build flags or build information.
     - Files: `cmd/version.go`, `cmd/version_test.go`, `cmd/root.go`, `main.go`
     - Skills: `golang-cli`, `golang-spf13-cobra`
@@ -65,13 +65,13 @@ Nothing here contradicts the source PRD. The license and the automated tests, bo
     - Skills: `golang-documentation`
     - Verify: `go test -race -run README ./internal/mapping/...` passes; every command in the README has been run as written
 
-- [ ] Task 5: Contributing guide
+- [x] Task 5: Contributing guide
     - What: setup, checks, the safety rules, and a worked example of adding a mapping with its sample and test.
     - Files: `CONTRIBUTING.md`
     - Skills: `golang-documentation`
     - Verify: follow the guide in a temporary copy to add a Swift mapping; `go test ./...` passes there
 
-- [ ] Task 6: Release configuration
+- [x] Task 6: Release configuration
     - What: GoReleaser, the release workflow and the changelog.
     - Files: `.goreleaser.yaml`, `.github/workflows/release.yml`, `CHANGELOG.md`, `AGENTS.md`
     - Skills: `golang-continuous-integration`, `golang-documentation`
@@ -127,6 +127,6 @@ Nothing here contradicts the source PRD. The license and the automated tests, bo
 
 ## Open questions
 
-1. **Is `v0.1.0` right for the first release?** The PRD says "version 1" for the feature set, which could also mean `v1.0.0`.
-2. **Should macOS and Windows binaries be signed?** Default: no. Signing needs paid certificates.
+1. **Is `v0.1.0` right for the first release?** Decided on 2026-12-25: yes. `v1.0.0` follows once people outside the project have used it.
+2. **Should macOS and Windows binaries be signed?** Decided on 2026-12-25: no. Signing needs paid certificates.
 3. **Is the name free on Homebrew?** Still unchecked in the source PRD. It matters only after this release.

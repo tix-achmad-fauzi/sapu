@@ -2,6 +2,8 @@ package mapping_test
 
 import (
 	"os"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -81,6 +83,83 @@ func TestBuiltIn_returnsFreshResult(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, builtInTable[0], second[0])
+}
+
+// The README shows the built-in mappings as a table, which must not drift from
+// builtin.yaml.
+func TestBuiltIn_README(t *testing.T) {
+	t.Parallel()
+
+	want, err := mapping.BuiltIn()
+	require.NoError(t, err)
+
+	readme, err := os.ReadFile("../../README.md")
+	require.NoError(t, err)
+
+	assert.Equal(t, want, readmeTable(t, string(readme)))
+}
+
+// readmeTable returns the rows of the README's mapping table as mappings. It
+// fails on a cell that it can't read, so that nothing is passed over.
+func readmeTable(t *testing.T, readme string) []mapping.Mapping {
+	t.Helper()
+
+	const header = "| Type | Marker files (any of) | Build output | Dependencies | Outside Git |"
+
+	lines := strings.Split(readme, "\n")
+	// Trimmed, as a Windows checkout ends lines with "\r\n".
+	at := slices.IndexFunc(lines, func(line string) bool { return strings.TrimSpace(line) == header })
+	require.GreaterOrEqual(t, at, 0, "no mapping table in the README")
+	require.Greater(t, len(lines), at+1)
+
+	var mappings []mapping.Mapping
+
+	// The line after the header only separates it from the rows.
+	for _, line := range lines[at+2:] {
+		row, found := strings.CutPrefix(strings.TrimSpace(line), "|")
+		if !found {
+			break
+		}
+
+		cells := strings.Split(strings.TrimSuffix(row, "|"), "|")
+		require.Len(t, cells, 5, line)
+
+		name := codeSpans(t, cells[0])
+		require.Len(t, name, 1, line)
+
+		outside := strings.TrimSpace(cells[4])
+		require.Contains(t, []string{"Allowed", "Skipped"}, outside, line)
+
+		mappings = append(mappings, entry(name[0],
+			codeSpans(t, cells[1]), codeSpans(t, cells[2]), codeSpans(t, cells[3]), outside == "Skipped"))
+	}
+
+	return mappings
+}
+
+// codeSpans returns the items of a cell, each written as `item` and separated by
+// commas. "–" means none.
+func codeSpans(t *testing.T, cell string) []string {
+	t.Helper()
+
+	cell = strings.TrimSpace(cell)
+	if cell == "–" {
+		return list()
+	}
+
+	var items []string
+
+	for item := range strings.SplitSeq(cell, ", ") {
+		text, ok := strings.CutPrefix(item, "`")
+		require.True(t, ok, "not a code span: %q", item)
+
+		text, ok = strings.CutSuffix(text, "`")
+		require.True(t, ok, "not a code span: %q", item)
+
+		items = append(items, text)
+	}
+
+	return items
 }
 
 // A missing require_git would decode as false without anyone having decided it.

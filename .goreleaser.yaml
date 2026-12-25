@@ -1,0 +1,48 @@
+# Configuration of GoReleaser, which .github/workflows/release.yml runs for a
+# version tag. The release notes come from CHANGELOG.md through that workflow.
+version: 2
+
+project_name: sapu
+
+builds:
+  - env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    # The variables are in cmd/version.go. The linker ignores a name it doesn't
+    # find, so check "sapu --version" after renaming one.
+    ldflags:
+      - -s -w
+      - -X github.com/tix-achmad-fauzi/sapu/cmd.version={{ .Version }}
+      - -X github.com/tix-achmad-fauzi/sapu/cmd.commit={{ .FullCommit }}
+      - -X github.com/tix-achmad-fauzi/sapu/cmd.date={{ .CommitDate }}
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: checksums.txt
+
+release:
+  # Named here, so that no git remote is needed to check or to build a snapshot.
+  github:
+    owner: tix-achmad-fauzi
+    name: sapu
+  # A tag such as v0.2.0-rc.1 is marked as a prerelease.
+  prerelease: auto

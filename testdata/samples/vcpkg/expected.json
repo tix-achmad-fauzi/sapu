@@ -1,0 +1,6 @@
+{
+  "unverified": "vcpkg was not installed where this was written; no real build has been observed",
+  "folders": [
+    {"path": "vcpkg_installed", "types": ["vcpkg"], "kind": "dependency", "status": "eligible"}
+  ]
+}

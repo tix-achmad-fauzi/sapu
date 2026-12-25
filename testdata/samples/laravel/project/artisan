@@ -1,0 +1,4 @@
+#!/usr/bin/env php
+<?php
+
+// Marks a Laravel project. The sample does not install the framework.

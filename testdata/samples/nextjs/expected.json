@@ -1,0 +1,8 @@
+{
+  "unverified": "its npm packages were not available offline where this was written; no real build has been observed",
+  "folders": [
+    {"path": ".next", "types": ["nextjs"], "kind": "build", "status": "eligible"},
+    {"path": "node_modules", "types": ["node"], "kind": "dependency", "status": "eligible"},
+    {"path": "out", "types": ["nextjs"], "kind": "build", "status": "eligible"}
+  ]
+}

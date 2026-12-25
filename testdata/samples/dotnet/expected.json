@@ -1,0 +1,7 @@
+{
+  "unverified": ".NET was not installed where this was written; no real build has been observed",
+  "folders": [
+    {"path": "bin", "types": ["dotnet"], "kind": "build", "status": "eligible"},
+    {"path": "obj", "types": ["dotnet"], "kind": "build", "status": "eligible"}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "folders": [
+    {"path": ".venv", "types": ["python"], "kind": "dependency", "status": "eligible"},
+    {"path": "build", "types": ["python"], "kind": "build", "status": "eligible"},
+    {"path": "dist", "types": ["python"], "kind": "build", "status": "eligible"},
+    {"path": "venv", "types": ["python"], "kind": "dependency", "status": "eligible"}
+  ]
+}

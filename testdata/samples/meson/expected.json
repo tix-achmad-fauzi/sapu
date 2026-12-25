@@ -1,0 +1,7 @@
+{
+  "unverified": "Meson was not installed where this was written; no real build has been observed",
+  "folders": [
+    {"path": "build", "types": ["meson"], "kind": "build", "status": "eligible"},
+    {"path": "builddir", "types": ["meson"], "kind": "build", "status": "eligible"}
+  ]
+}

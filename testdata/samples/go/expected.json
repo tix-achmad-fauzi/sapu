@@ -1,0 +1,7 @@
+{
+  "folders": [
+    {"path": "bin", "types": ["go"], "kind": "build", "status": "eligible"},
+    {"path": "dist", "types": ["go"], "kind": "build", "status": "eligible"},
+    {"path": "vendor", "types": ["go"], "kind": "dependency", "status": "eligible"}
+  ]
+}

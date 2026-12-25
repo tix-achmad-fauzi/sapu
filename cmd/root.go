@@ -60,6 +60,7 @@ func newRootCmd(isTerminal func() bool, configDir func() (string, error)) *cobra
 	root := &cobra.Command{
 		Use:           "sapu",
 		Short:         "Find build output and dependency folders",
+		Version:       buildVersion(),
 		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,

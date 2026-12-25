@@ -1,0 +1,7 @@
+{
+  "unverified": "Odin was not installed where this was written; no real build has been observed",
+  "folders": [
+    {"path": "bin", "types": ["odin"], "kind": "build", "status": "eligible"},
+    {"path": "build", "types": ["odin"], "kind": "build", "status": "eligible"}
+  ]
+}

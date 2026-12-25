@@ -1,0 +1,10 @@
+{
+    "name": "example/hello",
+    "repositories": [
+        {"type": "path", "url": "./greeting"},
+        {"packagist.org": false}
+    ],
+    "require": {
+        "example/greeting": "1.0.0"
+    }
+}
