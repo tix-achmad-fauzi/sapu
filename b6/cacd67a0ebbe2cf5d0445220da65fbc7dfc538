@@ -1,0 +1,653 @@
+scripts/herd.py
+  s_f16beae5b895c3::t_7a36b47805bc32 1-455
+.claude/commands/herd.md
+  s_f16beae5b895c3::t_7a36b47805bc32 1-262
+.claude/commands/commit-no-compile.md
+  s_14d0c4816e9355::t_584a4a34175f5c 1-86
+.claude/commands/commit-proper-message.md
+  s_14d0c4816e9355::t_c2283036ed3f06 1-240
+.claude/commands/commit.md
+  s_14d0c4816e9355::t_9c4257b13d8894 1-194
+.claude/commands/create-unit-test.md
+  s_14d0c4816e9355::t_a4e057e7c54cfa 1-263
+.claude/commands/fix-unit-test.md
+  s_14d0c4816e9355::t_11d8e8c62cec2c 1-245
+.claude/commands/generate-test-cases.md
+  s_14d0c4816e9355::t_c98bfa8f7365ee 1-361
+.claude/commands/vibe-build-all.md
+  s_14d0c4816e9355::t_6c38aeb9c53bdf 1-96
+.claude/commands/vibe-build.md
+  s_14d0c4816e9355::t_3b4547c956a24e 1-85
+.claude/commands/vibe-fetch-context.md
+  s_14d0c4816e9355::t_fb14575a4d16f2 1-85
+.claude/commands/vibe-lessons-learned.md
+  s_14d0c4816e9355::t_debd20647339df 1-215
+.claude/commands/vibe-plan.md
+  s_14d0c4816e9355::t_2f1d189dd477cf 1-109
+.claude/commands/vibe-review.md
+  s_14d0c4816e9355::t_c3a19ab352b363 1-231
+.claude/commands/vibe-validate.md
+  s_14d0c4816e9355::t_f593924104f414 1-91
+.claude/skills/golang-benchmark/SKILL.md
+  s_14d0c4816e9355::t_496c8a9e4bcb98 1-206
+.claude/skills/golang-benchmark/evals/evals.json
+  s_14d0c4816e9355::t_df07973e65b787 1-2134
+.claude/skills/golang-benchmark/references/benchstat.md
+  s_14d0c4816e9355::t_31a452f700f936 1-430
+.claude/skills/golang-benchmark/references/ci-regression.md
+  s_14d0c4816e9355::t_4106caebbebf76 1-309
+.claude/skills/golang-benchmark/references/compiler-analysis.md
+  s_14d0c4816e9355::t_4f28a2e654d070 1-249
+.claude/skills/golang-benchmark/references/investigation-session.md
+  s_14d0c4816e9355::t_028b6fe314c059 1-155
+.claude/skills/golang-benchmark/references/pprof.md
+  s_14d0c4816e9355::t_33d99ebb1c2ad5 1-895
+.claude/skills/golang-benchmark/references/prometheus-go-metrics.md
+  s_14d0c4816e9355::t_6c19532b173022 1-340
+.claude/skills/golang-benchmark/references/tools.md
+  s_14d0c4816e9355::t_fe2e3bbe4a0bf5 1-50
+.claude/skills/golang-benchmark/references/trace.md
+  s_14d0c4816e9355::t_3e009dd5d35a35 1-486
+.claude/skills/golang-cli/SKILL.md
+  s_14d0c4816e9355::t_1a69cacfbe65df 1-207
+.claude/skills/golang-cli/assets/examples/args.go
+  s_14d0c4816e9355::t_92f8a3d6884389 1-41
+.claude/skills/golang-cli/assets/examples/cli_test.go
+  s_14d0c4816e9355::t_9b620f3d003113 1-58
+.claude/skills/golang-cli/assets/examples/completion.go
+  s_14d0c4816e9355::t_8607653c75cdf7 1-58
+.claude/skills/golang-cli/assets/examples/config.go
+  s_14d0c4816e9355::t_9f0b340a40aecd 1-71
+.claude/skills/golang-cli/assets/examples/exit_codes.go
+  s_14d0c4816e9355::t_377ec69d665a1c 1-28
+.claude/skills/golang-cli/assets/examples/flags.go
+  s_14d0c4816e9355::t_b9845140489e59 1-41
+.claude/skills/golang-cli/assets/examples/go.mod
+  s_14d0c4816e9355::t_44ff2e81e745bb 1
+.claude/skills/golang-cli/assets/examples/main.go
+  s_14d0c4816e9355::t_07dd7be6882a82 1-12
+.claude/skills/golang-cli/assets/examples/output.go
+  s_14d0c4816e9355::t_28ca9458afb34b 1-75
+.claude/skills/golang-cli/assets/examples/root.go
+  s_14d0c4816e9355::t_e515da101a7cf0 1-74
+.claude/skills/golang-cli/assets/examples/serve.go
+  s_14d0c4816e9355::t_f1a18a170a9d0d 1-31
+.claude/skills/golang-cli/assets/examples/signal.go
+  s_14d0c4816e9355::t_2ad75a84c053ac 1-38
+.claude/skills/golang-cli/assets/examples/version.go
+  s_14d0c4816e9355::t_eb96356ffb9e49 1-39
+.claude/skills/golang-cli/evals/evals.json
+  s_14d0c4816e9355::t_99360bce751af9 1-342
+.claude/skills/golang-code-style/SKILL.md
+  s_14d0c4816e9355::t_08483254c6d6fc 1-241
+.claude/skills/golang-code-style/evals/evals.json
+  s_14d0c4816e9355::t_c2696fe639b05b 1-570
+.claude/skills/golang-code-style/references/details.md
+  s_14d0c4816e9355::t_c8118eeecdf49d 1-75
+.claude/skills/golang-concurrency/SKILL.md
+  s_14d0c4816e9355::t_98e287054982cd 1-154
+.claude/skills/golang-concurrency/evals/evals.json
+  s_14d0c4816e9355::t_4d2bdc0efcd962 1-358
+.claude/skills/golang-concurrency/references/channels-and-select.md
+  s_14d0c4816e9355::t_842df41e7d9043 1-170
+.claude/skills/golang-concurrency/references/pipelines.md
+  s_14d0c4816e9355::t_0ad922cf6c91f0 1-275
+.claude/skills/golang-concurrency/references/sync-primitives.md
+  s_14d0c4816e9355::t_312c5a8e703aaf 1-342
+.claude/skills/golang-context/SKILL.md
+  s_14d0c4816e9355::t_8bb865112dc2ed 1-84
+.claude/skills/golang-context/evals/evals.json
+  s_14d0c4816e9355::t_c509048dfc723e 1-142
+.claude/skills/golang-context/references/cancellation.md
+  s_14d0c4816e9355::t_8fa00b8ee88458 1-186
+.claude/skills/golang-context/references/http-services.md
+  s_14d0c4816e9355::t_72979d3c7a7694 1-113
+.claude/skills/golang-context/references/values-tracing.md
+  s_14d0c4816e9355::t_8d02ea667a311a 1-78
+.claude/skills/golang-continuous-integration/SKILL.md
+  s_14d0c4816e9355::t_27ecbbf677e9ec 1-280
+.claude/skills/golang-continuous-integration/assets/claude-code-review.yml
+  s_14d0c4816e9355::t_4d21d0b051beac 1-430
+.claude/skills/golang-continuous-integration/assets/codecov.yml
+  s_14d0c4816e9355::t_ce1e6e2a9dd304 1-9
+.claude/skills/golang-continuous-integration/assets/codeql-config.yml
+  s_14d0c4816e9355::t_3be3c79ee3c5b8 1-8
+.claude/skills/golang-continuous-integration/assets/copilot-review-instructions.md
+  s_14d0c4816e9355::t_07bfc5ec7b3b5e 1-61
+.claude/skills/golang-continuous-integration/assets/dependabot-auto-merge.yml
+  s_14d0c4816e9355::t_3e9721eee71184 1-28
+.claude/skills/golang-continuous-integration/assets/dependabot.yml
+  s_14d0c4816e9355::t_676a00f39eb7e1 1-30
+.claude/skills/golang-continuous-integration/assets/docker.yml
+  s_14d0c4816e9355::t_040533e43dedb3 1-96
+.claude/skills/golang-continuous-integration/assets/goreleaser-cli.yml
+  s_14d0c4816e9355::t_0f88f0c4e81a1e 1-31
+.claude/skills/golang-continuous-integration/assets/goreleaser-lib.yml
+  s_14d0c4816e9355::t_1d13c5f9df5c40 1-9
+.claude/skills/golang-continuous-integration/assets/goreleaser-monorepo.yml
+  s_14d0c4816e9355::t_ff56ceaae77a2e 1-30
+.claude/skills/golang-continuous-integration/assets/integration.yml
+  s_14d0c4816e9355::t_f000b61a789119 1-53
+.claude/skills/golang-continuous-integration/assets/lint.yml
+  s_14d0c4816e9355::t_9648ab85a72612 1-31
+.claude/skills/golang-continuous-integration/assets/release.yml
+  s_14d0c4816e9355::t_4a4bb709ebe842 1-31
+.claude/skills/golang-continuous-integration/assets/renovate.json
+  s_14d0c4816e9355::t_5ac4d1de9af44c 1-22
+.claude/skills/golang-continuous-integration/assets/security.yml
+  s_14d0c4816e9355::t_391cc160d7e94f 1-82
+.claude/skills/golang-continuous-integration/assets/test.yml
+  s_14d0c4816e9355::t_d7929db8858610 1-53
+.claude/skills/golang-continuous-integration/evals/evals.json
+  s_14d0c4816e9355::t_9a4bf8d2a2a46c 1-251
+.claude/skills/golang-continuous-integration/references/repo-security.md
+  s_14d0c4816e9355::t_2714a86f236ee3 1-63
+.claude/skills/golang-data-structures/SKILL.md
+  s_14d0c4816e9355::t_62e14951cd5007 1-194
+.claude/skills/golang-data-structures/evals/evals.json
+  s_14d0c4816e9355::t_cd8de683998979 1-200
+.claude/skills/golang-data-structures/references/containers.md
+  s_14d0c4816e9355::t_bb750a4bc4fde7 1-98
+.claude/skills/golang-data-structures/references/generics.md
+  s_14d0c4816e9355::t_1ca6dce81d8f2a 1-90
+.claude/skills/golang-data-structures/references/map-internals.md
+  s_14d0c4816e9355::t_afea30ef16e474 1-67
+.claude/skills/golang-data-structures/references/pointers.md
+  s_14d0c4816e9355::t_5928ba9753ad9c 1-131
+.claude/skills/golang-data-structures/references/slice-internals.md
+  s_14d0c4816e9355::t_9e339ea75a7e44 1-55
+.claude/skills/golang-database/SKILL.md
+  s_14d0c4816e9355::t_04081dc8e86e95 1-245
+.claude/skills/golang-database/evals/evals.json
+  s_14d0c4816e9355::t_bc319591596767 1-211
+.claude/skills/golang-database/references/performance.md
+  s_14d0c4816e9355::t_9e31e20867beb9 1-234
+.claude/skills/golang-database/references/scanning.md
+  s_14d0c4816e9355::t_3cde404cb2054b 1-79
+.claude/skills/golang-database/references/testing.md
+  s_14d0c4816e9355::t_e3a5c760a26b6c 1-221
+.claude/skills/golang-database/references/transactions.md
+  s_14d0c4816e9355::t_ce531340c81d32 1-49
+.claude/skills/golang-dependency-injection/SKILL.md
+  s_14d0c4816e9355::t_713563fbc1375d 1-264
+.claude/skills/golang-dependency-injection/evals/evals.json
+  s_14d0c4816e9355::t_1e78a15526aea4 1-156
+.claude/skills/golang-dependency-injection/references/google-wire.md
+  s_14d0c4816e9355::t_39a3d87d103483 1-92
+.claude/skills/golang-dependency-injection/references/manual-di.md
+  s_14d0c4816e9355::t_9c0cb5c181912d 1-64
+.claude/skills/golang-dependency-injection/references/samber-do.md
+  s_14d0c4816e9355::t_476db794184a75 1-36
+.claude/skills/golang-dependency-injection/references/uber-dig-fx.md
+  s_14d0c4816e9355::t_f90a52f27c1ae6 1-154
+.claude/skills/golang-dependency-management/SKILL.md
+  s_14d0c4816e9355::t_d25dc113d7f292 1-227
+.claude/skills/golang-dependency-management/evals/evals.json
+  s_14d0c4816e9355::t_ee02a7fe3ad651 1-153
+.claude/skills/golang-dependency-management/references/auditing.md
+  s_14d0c4816e9355::t_5d3a9aaa7f5957 1-84
+.claude/skills/golang-dependency-management/references/automated-updates.md
+  s_14d0c4816e9355::t_3ef0b90194c0ac 1-35
+.claude/skills/golang-dependency-management/references/conflicts.md
+  s_14d0c4816e9355::t_b04227f3570d5f 1-75
+.claude/skills/golang-dependency-management/references/versioning.md
+  s_14d0c4816e9355::t_b4ef2a215ae715 1-57
+.claude/skills/golang-dependency-management/references/visualization.md
+  s_14d0c4816e9355::t_e36188c3b52e01 1-48
+.claude/skills/golang-dependency-management/references/workspaces.md
+  s_14d0c4816e9355::t_3944f346ec46b6 1-27
+.claude/skills/golang-design-patterns/SKILL.md
+  s_14d0c4816e9355::t_1b2d0559a9e7ad 1-279
+.claude/skills/golang-design-patterns/evals/evals.json
+  s_14d0c4816e9355::t_7b8c20d2e1ce5f 1-488
+.claude/skills/golang-design-patterns/references/architecture.md
+  s_14d0c4816e9355::t_32ec6375519367 1-161
+.claude/skills/golang-design-patterns/references/clean-architecture.md
+  s_14d0c4816e9355::t_2dc1b0a667fe51 1-190
+.claude/skills/golang-design-patterns/references/data-handling.md
+  s_14d0c4816e9355::t_fc6a6e0e8a3c2d 1-63
+.claude/skills/golang-design-patterns/references/ddd.md
+  s_14d0c4816e9355::t_953c52a56c89de 1-221
+.claude/skills/golang-design-patterns/references/hexagonal-architecture.md
+  s_14d0c4816e9355::t_abaf0b582ca11d 1-208
+.claude/skills/golang-design-patterns/references/resource-management.md
+  s_14d0c4816e9355::t_34b881b82894c1 1-161
+.claude/skills/golang-documentation/SKILL.md
+  s_14d0c4816e9355::t_5f3bfee8b01b4f 1-245
+.claude/skills/golang-documentation/assets/templates/CHANGELOG.md
+  s_14d0c4816e9355::t_032604aeb3eeed 1-36
+.claude/skills/golang-documentation/assets/templates/CONTRIBUTING.md
+  s_14d0c4816e9355::t_2e736af97fd167 1-55
+.claude/skills/golang-documentation/assets/templates/README.md
+  s_14d0c4816e9355::t_09d3a1a809bd42 1-118
+.claude/skills/golang-documentation/assets/templates/llms.txt
+  s_14d0c4816e9355::t_c404975c2e229f 1-67
+.claude/skills/golang-documentation/evals/evals.json
+  s_14d0c4816e9355::t_1cb2f0621e12be 1-582
+.claude/skills/golang-documentation/references/application.md
+  s_14d0c4816e9355::t_2d319bcedaea20 1-221
+.claude/skills/golang-documentation/references/code-comments.md
+  s_14d0c4816e9355::t_7a900b6cee5a80 1-349
+.claude/skills/golang-documentation/references/library.md
+  s_14d0c4816e9355::t_98a13646ab21d6 1-210
+.claude/skills/golang-documentation/references/project-docs.md
+  s_14d0c4816e9355::t_32148d183b0092 1-128
+.claude/skills/golang-error-handling/SKILL.md
+  s_14d0c4816e9355::t_e2db2cfb8d2929 1-91
+.claude/skills/golang-error-handling/evals/evals.json
+  s_14d0c4816e9355::t_b2e222f79251e1 1-242
+.claude/skills/golang-error-handling/references/error-creation.md
+  s_14d0c4816e9355::t_c56a297873f7bf 1-157
+.claude/skills/golang-error-handling/references/error-handling.md
+  s_14d0c4816e9355::t_38a01c229027a3 1-138
+.claude/skills/golang-error-handling/references/error-wrapping.md
+  s_14d0c4816e9355::t_b90d24285344d4 1-124
+.claude/skills/golang-google-wire/SKILL.md
+  s_14d0c4816e9355::t_d2649ce5404cc8 1-235
+.claude/skills/golang-google-wire/evals/evals.json
+  s_14d0c4816e9355::t_9b576596dcc4fe 1-289
+.claude/skills/golang-google-wire/references/advanced.md
+  s_14d0c4816e9355::t_3426cee6c506f5 1-210
+.claude/skills/golang-google-wire/references/recipes.md
+  s_14d0c4816e9355::t_fd5eb0ac18c4b1 1-272
+.claude/skills/golang-google-wire/references/testing.md
+  s_14d0c4816e9355::t_058e48ed3bcd4b 1-182
+.claude/skills/golang-gopls/SKILL.md
+  s_14d0c4816e9355::t_7ac05da4a0f0d2 1-94
+.claude/skills/golang-gopls/references/cli.md
+  s_14d0c4816e9355::t_26f5194adf0a81 1-176
+.claude/skills/golang-gopls/references/features.md
+  s_14d0c4816e9355::t_14f053eefd41ad 1-136
+.claude/skills/golang-gopls/references/matrix.md
+  s_14d0c4816e9355::t_bfb7becaf3d3ae 1-35
+.claude/skills/golang-gopls/references/mcp.md
+  s_14d0c4816e9355::t_041655ca12b7f1 1-81
+.claude/skills/golang-gopls/references/settings.md
+  s_14d0c4816e9355::t_bf8fcba080a0f6 1-80
+.claude/skills/golang-graphql/SKILL.md
+  s_14d0c4816e9355::t_c5bff080cbf076 1-282
+.claude/skills/golang-graphql/evals/evals.json
+  s_14d0c4816e9355::t_0110c9d2a312ed 1-168
+.claude/skills/golang-graphql/references/gqlgen.md
+  s_14d0c4816e9355::t_4be006e2e951fe 1-285
+.claude/skills/golang-graphql/references/graphql-go.md
+  s_14d0c4816e9355::t_c0659ce44ebf19 1-278
+.claude/skills/golang-graphql/references/testing.md
+  s_14d0c4816e9355::t_4249a1593cdc18 1-190
+.claude/skills/golang-grpc/SKILL.md
+  s_14d0c4816e9355::t_2cbf20eb8d1e0c 1-227
+.claude/skills/golang-grpc/evals/evals.json
+  s_14d0c4816e9355::t_767534a615f176 1-303
+.claude/skills/golang-grpc/references/protoc-reference.md
+  s_14d0c4816e9355::t_37dddf662bb45d 1-163
+.claude/skills/golang-grpc/references/testing.md
+  s_14d0c4816e9355::t_fc72b1f9ca9dc4 1-284
+.claude/skills/golang-how-to/SKILL.md
+  s_14d0c4816e9355::t_72fb547ee4315a 1-160
+.claude/skills/golang-how-to/assets/cursor-go-skills.mdc
+  s_14d0c4816e9355::t_059781c83540a7 1-14
+.claude/skills/golang-how-to/references/by-category.md
+  s_14d0c4816e9355::t_5e1e53a6474909 1-441
+.claude/skills/golang-how-to/references/disambiguation.md
+  s_14d0c4816e9355::t_07747be3be4df0 1-291
+.claude/skills/golang-how-to/references/project-config.md
+  s_14d0c4816e9355::t_b215d931d95232 1-172
+.claude/skills/golang-lint/SKILL.md
+  s_14d0c4816e9355::t_8115218df52beb 1-160
+.claude/skills/golang-lint/assets/.golangci.yml
+  s_14d0c4816e9355::t_02576baefecef3 1-151
+.claude/skills/golang-lint/evals/evals.json
+  s_14d0c4816e9355::t_f6eedfc23bdd5d 1-305
+.claude/skills/golang-lint/references/linter-reference.md
+  s_14d0c4816e9355::t_9ad84b79fc5bda 1-125
+.claude/skills/golang-lint/references/nolint-directives.md
+  s_14d0c4816e9355::t_523ea0302c5dd2 1-68
+.claude/skills/golang-modernize/SKILL.md
+  s_14d0c4816e9355::t_092a0e545d3d36 1-172
+.claude/skills/golang-modernize/evals/evals.json
+  s_14d0c4816e9355::t_7779fe21d37760 1-314
+.claude/skills/golang-modernize/references/tooling.md
+  s_14d0c4816e9355::t_65f4edd0ea3f69 1-86
+.claude/skills/golang-modernize/references/versions.md
+  s_14d0c4816e9355::t_ab3545b8bded05 1-972
+.claude/skills/golang-naming/SKILL.md
+  s_14d0c4816e9355::t_6642faf0e4aace 1-169
+.claude/skills/golang-naming/evals/evals.json
+  s_14d0c4816e9355::t_117bf69bea2f03 1-404
+.claude/skills/golang-naming/references/functions-methods.md
+  s_14d0c4816e9355::t_1e8e797827e595 1-124
+.claude/skills/golang-naming/references/identifiers.md
+  s_14d0c4816e9355::t_c5d55c11fc6578 1-176
+.claude/skills/golang-naming/references/packages-files.md
+  s_14d0c4816e9355::t_e106d1c82b013e 1-96
+.claude/skills/golang-naming/references/testing.md
+  s_14d0c4816e9355::t_bc659f5b7ab1cf 1-37
+.claude/skills/golang-naming/references/types-errors.md
+  s_14d0c4816e9355::t_28696666433cf0 1-173
+.claude/skills/golang-observability/SKILL.md
+  s_14d0c4816e9355::t_443707ef965017 1-200
+.claude/skills/golang-observability/evals/evals.json
+  s_14d0c4816e9355::t_f8ecb220cc2a24 1-548
+.claude/skills/golang-observability/references/alerting.md
+  s_14d0c4816e9355::t_738a904799658e 1-198
+.claude/skills/golang-observability/references/dashboards.md
+  s_14d0c4816e9355::t_cd12a7dee47648 1-23
+.claude/skills/golang-observability/references/logging.md
+  s_14d0c4816e9355::t_f75a55343e50e9 1-201
+.claude/skills/golang-observability/references/metrics.md
+  s_14d0c4816e9355::t_1f362a0e6f33c9 1-552
+.claude/skills/golang-observability/references/profiling.md
+  s_14d0c4816e9355::t_2c7a67053a72d0 1-74
+.claude/skills/golang-observability/references/rum.md
+  s_14d0c4816e9355::t_712720cd5af58c 1-274
+.claude/skills/golang-observability/references/tracing.md
+  s_14d0c4816e9355::t_1c474187a05ab5 1-209
+.claude/skills/golang-performance/SKILL.md
+  s_14d0c4816e9355::t_6f3dbb00acd74b 1-121
+.claude/skills/golang-performance/assets/prometheus-alerts.yml
+  s_14d0c4816e9355::t_f2b020ad57f7f7 1-20
+.claude/skills/golang-performance/evals/evals.json
+  s_14d0c4816e9355::t_bc63d0dfdb468f 1-888
+.claude/skills/golang-performance/references/caching.md
+  s_14d0c4816e9355::t_19a193f7bba14b 1-199
+.claude/skills/golang-performance/references/cpu.md
+  s_14d0c4816e9355::t_45ae19a3a99289 1-397
+.claude/skills/golang-performance/references/io-networking.md
+  s_14d0c4816e9355::t_9801aeddf74671 1-319
+.claude/skills/golang-performance/references/memory.md
+  s_14d0c4816e9355::t_575079f02ae2e8 1-254
+.claude/skills/golang-performance/references/observability.md
+  s_14d0c4816e9355::t_5796c7d1d434d0 1-112
+.claude/skills/golang-performance/references/runtime.md
+  s_14d0c4816e9355::t_3a37fd0030a71c 1-239
+.claude/skills/golang-pkg-go-dev/SKILL.md
+  s_14d0c4816e9355::t_df2ffbd5f9075b 1-201
+.claude/skills/golang-pkg-go-dev/references/sample-output.md
+  s_14d0c4816e9355::t_9e3e205a4530ad 1-193
+.claude/skills/golang-popular-libraries/SKILL.md
+  s_14d0c4816e9355::t_e2a2cbe4d4463b 1-75
+.claude/skills/golang-popular-libraries/evals/evals.json
+  s_14d0c4816e9355::t_0e26f43c2d9130 1-155
+.claude/skills/golang-popular-libraries/references/libraries.md
+  s_14d0c4816e9355::t_e6d845fecdb040 1-227
+.claude/skills/golang-popular-libraries/references/stdlib.md
+  s_14d0c4816e9355::t_76af04b9b9d312 1-43
+.claude/skills/golang-popular-libraries/references/tools.md
+  s_14d0c4816e9355::t_b5f716def86e98 1-25
+.claude/skills/golang-project-layout/SKILL.md
+  s_14d0c4816e9355::t_9d57f1793dcfef 1-129
+.claude/skills/golang-project-layout/assets/.gitignore
+  s_14d0c4816e9355::t_6bbf1f1ff366bc 1-41
+.claude/skills/golang-project-layout/assets/Makefile
+  s_14d0c4816e9355::t_1e9fe7bac30e30 1-110
+.claude/skills/golang-project-layout/evals/evals.json
+  s_14d0c4816e9355::t_aee98ea7a2a143 1-156
+.claude/skills/golang-project-layout/references/config.md
+  s_14d0c4816e9355::t_3167746f98c1f5 1-51
+.claude/skills/golang-project-layout/references/directory-layouts.md
+  s_14d0c4816e9355::t_5145220efc9244 1-163
+.claude/skills/golang-project-layout/references/testing-layout.md
+  s_14d0c4816e9355::t_39841bf501e6a0 1-227
+.claude/skills/golang-project-layout/references/workspaces.md
+  s_14d0c4816e9355::t_aabdbfef5377bb 1-113
+.claude/skills/golang-refactoring/SKILL.md
+  s_14d0c4816e9355::t_3fa6fb3d1326e0 1-159
+.claude/skills/golang-refactoring/references/catalog.md
+  s_14d0c4816e9355::t_b09fe89fa8e3a0 1-235
+.claude/skills/golang-refactoring/references/go-tooling.md
+  s_14d0c4816e9355::t_6a2b503f12b205 1-141
+.claude/skills/golang-refactoring/references/safety-net.md
+  s_14d0c4816e9355::t_fb3764a84babf0 1-100
+.claude/skills/golang-refactoring/references/structural.md
+  s_14d0c4816e9355::t_4d67da48917a56 1-196
+.claude/skills/golang-refactoring/references/workflow.md
+  s_14d0c4816e9355::t_00562d4fdd6c29 1-171
+.claude/skills/golang-safety/SKILL.md
+  s_14d0c4816e9355::t_1e485b26448cba 1-282
+.claude/skills/golang-safety/evals/evals.json
+  s_14d0c4816e9355::t_27a1aa16f0d019 1-930
+.claude/skills/golang-safety/references/nil-safety.md
+  s_14d0c4816e9355::t_2581813c14e479 1-213
+.claude/skills/golang-safety/references/slice-map-safety.md
+  s_14d0c4816e9355::t_e44baf64c8b05c 1-209
+.claude/skills/golang-samber-do/SKILL.md
+  s_14d0c4816e9355::t_74be66c0c960f8 1-236
+.claude/skills/golang-samber-do/evals/evals.json
+  s_14d0c4816e9355::t_f49ddf52273d55 1-154
+.claude/skills/golang-samber-do/references/advanced.md
+  s_14d0c4816e9355::t_767c4e17c4e318 1-224
+.claude/skills/golang-samber-do/references/testing.md
+  s_14d0c4816e9355::t_eb791bae5b68ee 1-49
+.claude/skills/golang-samber-hot/SKILL.md
+  s_14d0c4816e9355::t_3ef0c8ac279ca3 1-141
+.claude/skills/golang-samber-hot/evals/evals.json
+  s_14d0c4816e9355::t_10c574f740469c 1-202
+.claude/skills/golang-samber-hot/references/algorithm-guide.md
+  s_14d0c4816e9355::t_f06b03898e8268 1-217
+.claude/skills/golang-samber-hot/references/api-reference.md
+  s_14d0c4816e9355::t_fc010555a8ca60 1-136
+.claude/skills/golang-samber-hot/references/production-patterns.md
+  s_14d0c4816e9355::t_f374ed4c7ff2c8 1-244
+.claude/skills/golang-samber-lo/SKILL.md
+  s_14d0c4816e9355::t_7ae23946592e0a 1-189
+.claude/skills/golang-samber-lo/evals/evals.json
+  s_14d0c4816e9355::t_08da8bd74dcf32 1-226
+.claude/skills/golang-samber-lo/references/advanced-patterns.md
+  s_14d0c4816e9355::t_a7be7efcad35c7 1-187
+.claude/skills/golang-samber-lo/references/api-reference.md
+  s_14d0c4816e9355::t_f22ee27d1d202f 1-346
+.claude/skills/golang-samber-lo/references/package-guide.md
+  s_14d0c4816e9355::t_a577c2c1e6d19d 1-186
+.claude/skills/golang-samber-mo/SKILL.md
+  s_14d0c4816e9355::t_6c41bcb7203a9f 1-281
+.claude/skills/golang-samber-mo/evals/evals.json
+  s_14d0c4816e9355::t_0f31d995727124 1-311
+.claude/skills/golang-samber-mo/references/advanced-types.md
+  s_14d0c4816e9355::t_cb5dc6fa285c57 1-282
+.claude/skills/golang-samber-mo/references/either.md
+  s_14d0c4816e9355::t_6bf5301d878f57 1-169
+.claude/skills/golang-samber-mo/references/monads-guide.md
+  s_14d0c4816e9355::t_b5867c52e63f2e 1-178
+.claude/skills/golang-samber-mo/references/option.md
+  s_14d0c4816e9355::t_1d81f7467b5d77 1-168
+.claude/skills/golang-samber-mo/references/pipelines.md
+  s_14d0c4816e9355::t_5ecfb29720176c 1-163
+.claude/skills/golang-samber-mo/references/result.md
+  s_14d0c4816e9355::t_cac2c122a34865 1-161
+.claude/skills/golang-samber-oops/SKILL.md
+  s_14d0c4816e9355::t_9549e130e1da43 1-282
+.claude/skills/golang-samber-oops/evals/evals.json
+  s_14d0c4816e9355::t_d4004857203d22 1-154
+.claude/skills/golang-samber-oops/references/advanced.md
+  s_14d0c4816e9355::t_30047a945c5f17 1-51
+.claude/skills/golang-samber-ro/SKILL.md
+  s_14d0c4816e9355::t_f93a4e5b10371c 1-187
+.claude/skills/golang-samber-ro/evals/evals.json
+  s_14d0c4816e9355::t_d97841481a486f 1-296
+.claude/skills/golang-samber-ro/references/operators-guide.md
+  s_14d0c4816e9355::t_c800b6c0632bea 1-343
+.claude/skills/golang-samber-ro/references/patterns.md
+  s_14d0c4816e9355::t_b98f48f1094c73 1-271
+.claude/skills/golang-samber-ro/references/plugin-ecosystem.md
+  s_14d0c4816e9355::t_a7fb2816763937 1-167
+.claude/skills/golang-samber-ro/references/subjects-guide.md
+  s_14d0c4816e9355::t_b263915bb49269 1-199
+.claude/skills/golang-samber-slog/SKILL.md
+  s_14d0c4816e9355::t_bc48dd25ccb2ee 1-234
+.claude/skills/golang-samber-slog/evals/evals.json
+  s_14d0c4816e9355::t_fe878c4e05ec10 1-172
+.claude/skills/golang-samber-slog/references/backend-handlers.md
+  s_14d0c4816e9355::t_0c71b6c9b0cb84 1-297
+.claude/skills/golang-samber-slog/references/http-middlewares.md
+  s_14d0c4816e9355::t_cacdf42e3cf621 1-191
+.claude/skills/golang-samber-slog/references/pipeline-patterns.md
+  s_14d0c4816e9355::t_3420a960312a6a 1-252
+.claude/skills/golang-samber-slog/references/sampling-strategies.md
+  s_14d0c4816e9355::t_dbff76b5cf9f54 1-189
+.claude/skills/golang-security/SKILL.md
+  s_14d0c4816e9355::t_9c14dbf28eb755 1-191
+.claude/skills/golang-security/evals/evals.json
+  s_14d0c4816e9355::t_40f07cf4189c4d 1-595
+.claude/skills/golang-security/references/architecture.md
+  s_14d0c4816e9355::t_1cd8a91eaf3e98 1-279
+.claude/skills/golang-security/references/checklist.md
+  s_14d0c4816e9355::t_94b769309d1e64 1-80
+.claude/skills/golang-security/references/cookies.md
+  s_14d0c4816e9355::t_dab7d269e7a37e 1-210
+.claude/skills/golang-security/references/cryptography.md
+  s_14d0c4816e9355::t_5e0e078d25b26d 1-446
+.claude/skills/golang-security/references/filesystem.md
+  s_14d0c4816e9355::t_7ffa2312b2c509 1-297
+.claude/skills/golang-security/references/injection.md
+  s_14d0c4816e9355::t_8b88814d033410 1-332
+.claude/skills/golang-security/references/logging.md
+  s_14d0c4816e9355::t_ccf35fa370a53b 1-172
+.claude/skills/golang-security/references/memory-safety.md
+  s_14d0c4816e9355::t_366b87f6df2a36 1-251
+.claude/skills/golang-security/references/network.md
+  s_14d0c4816e9355::t_5b10b2ab7de5e1 1-265
+.claude/skills/golang-security/references/secrets.md
+  s_14d0c4816e9355::t_315bd14bcb8281 1-200
+.claude/skills/golang-security/references/third-party.md
+  s_14d0c4816e9355::t_fdb12a01460d32 1-169
+.claude/skills/golang-security/references/threat-modeling.md
+  s_14d0c4816e9355::t_622cdc4c77e5a2 1-201
+.claude/skills/golang-spf13-cobra/SKILL.md
+  s_14d0c4816e9355::t_2bcaed3982e2ea 1-176
+.claude/skills/golang-spf13-cobra/evals/evals.json
+  s_14d0c4816e9355::t_b61ca44bfff1de 1-444
+.claude/skills/golang-spf13-cobra/references/commands-and-args.md
+  s_14d0c4816e9355::t_9038137aab7c9a 1-172
+.claude/skills/golang-spf13-cobra/references/completions.md
+  s_14d0c4816e9355::t_c6193d185f81a1 1-130
+.claude/skills/golang-spf13-cobra/references/flags.md
+  s_14d0c4816e9355::t_fae6d8a6f9ee86 1-136
+.claude/skills/golang-spf13-cobra/references/generators.md
+  s_14d0c4816e9355::t_a3393a64b4052b 1-121
+.claude/skills/golang-spf13-cobra/references/testing.md
+  s_14d0c4816e9355::t_a9c365a73f90b6 1-166
+.claude/skills/golang-spf13-viper/SKILL.md
+  s_14d0c4816e9355::t_64cf5338b81e78 1-190
+.claude/skills/golang-spf13-viper/evals/evals.json
+  s_14d0c4816e9355::t_43d7a747000a2b 1-465
+.claude/skills/golang-spf13-viper/references/binding-and-env.md
+  s_14d0c4816e9355::t_13377500ab5031 1-115
+.claude/skills/golang-spf13-viper/references/sources-and-formats.md
+  s_14d0c4816e9355::t_16b497317a2538 1-128
+.claude/skills/golang-spf13-viper/references/testing-and-isolation.md
+  s_14d0c4816e9355::t_17625604e51118 1-142
+.claude/skills/golang-spf13-viper/references/unmarshal.md
+  s_14d0c4816e9355::t_34ea1ac648553e 1-151
+.claude/skills/golang-spf13-viper/references/watch-and-reload.md
+  s_14d0c4816e9355::t_69ac834c930212 1-112
+.claude/skills/golang-stay-updated/SKILL.md
+  s_14d0c4816e9355::t_77274339487a13 1-140
+.claude/skills/golang-stay-updated/evals/evals.json
+  s_14d0c4816e9355::t_add9d4006b3ed9 1-142
+.claude/skills/golang-stretchr-testify/SKILL.md
+  s_14d0c4816e9355::t_94d838dc3767c1 1-201
+.claude/skills/golang-stretchr-testify/evals/evals.json
+  s_14d0c4816e9355::t_85076b57361780 1-148
+.claude/skills/golang-stretchr-testify/references/mock.md
+  s_14d0c4816e9355::t_8eedf9b0049dfe 1-99
+.claude/skills/golang-structs-interfaces/SKILL.md
+  s_14d0c4816e9355::t_56f37e99850102 1-300
+.claude/skills/golang-structs-interfaces/evals/evals.json
+  s_14d0c4816e9355::t_2be863249f7779 1-153
+.claude/skills/golang-structs-interfaces/references/struct-fields.md
+  s_14d0c4816e9355::t_e6dc0bec1dea0d 1-71
+.claude/skills/golang-structs-interfaces/references/type-assertions.md
+  s_14d0c4816e9355::t_17a4b21d11cf75 1-70
+.claude/skills/golang-swagger/SKILL.md
+  s_14d0c4816e9355::t_aa8545caf343a9 1-234
+.claude/skills/golang-swagger/evals/evals.json
+  s_14d0c4816e9355::t_de5c2a7d8edd6b 1-149
+.claude/skills/golang-swagger/references/swag-cli.md
+  s_14d0c4816e9355::t_0daf147a62f990 1-132
+.claude/skills/golang-testing/SKILL.md
+  s_14d0c4816e9355::t_e2b8b8e782e712 1-424
+.claude/skills/golang-testing/evals/evals.json
+  s_14d0c4816e9355::t_8fee4e96528c52 1-388
+.claude/skills/golang-testing/references/benchmarks.md
+  s_14d0c4816e9355::t_797b0c25ed299f 1-52
+.claude/skills/golang-testing/references/coverage.md
+  s_14d0c4816e9355::t_71ca00670e9e6f 1-48
+.claude/skills/golang-testing/references/examples.md
+  s_14d0c4816e9355::t_bd2a2f5f57c7db 1-40
+.claude/skills/golang-testing/references/helpers.md
+  s_14d0c4816e9355::t_67b398df2dc55a 1-42
+.claude/skills/golang-testing/references/http-testing.md
+  s_14d0c4816e9355::t_8c678196d4388d 1-84
+.claude/skills/golang-testing/references/integration-testing.md
+  s_14d0c4816e9355::t_c390d4b5020762 1-195
+.claude/skills/golang-testing/references/mocking.md
+  s_14d0c4816e9355::t_0cec7cfdfbc80a 1-213
+.claude/skills/golang-troubleshooting/SKILL.md
+  s_14d0c4816e9355::t_0abd03778d74e3 1-196
+.claude/skills/golang-troubleshooting/evals/evals.json
+  s_14d0c4816e9355::t_b075b959078281 1-521
+.claude/skills/golang-troubleshooting/references/code-review-flags.md
+  s_14d0c4816e9355::t_58971ebd2cdaea 1-32
+.claude/skills/golang-troubleshooting/references/common-go-bugs.md
+  s_14d0c4816e9355::t_be6a8109dcf9e8 1-893
+.claude/skills/golang-troubleshooting/references/compilation.md
+  s_14d0c4816e9355::t_c959fd1b5646b3 1-27
+.claude/skills/golang-troubleshooting/references/concurrency-debug.md
+  s_14d0c4816e9355::t_b22ee88de6908b 1-121
+.claude/skills/golang-troubleshooting/references/diagnostic-tools.md
+  s_14d0c4816e9355::t_58b3f77b82e6bd 1-132
+.claude/skills/golang-troubleshooting/references/methodology.md
+  s_14d0c4816e9355::t_af0fb25c72979a 1-250
+.claude/skills/golang-troubleshooting/references/performance-debug.md
+  s_14d0c4816e9355::t_64c3bd84818a85 1-46
+.claude/skills/golang-troubleshooting/references/pprof.md
+  s_14d0c4816e9355::t_84fb60ee68e47f 1-133
+.claude/skills/golang-troubleshooting/references/production-debug.md
+  s_14d0c4816e9355::t_e081c19230e90d 1-139
+.claude/skills/golang-troubleshooting/references/testing-debug.md
+  s_14d0c4816e9355::t_f84cd890411680 1-97
+.claude/skills/golang-uber-dig/SKILL.md
+  s_14d0c4816e9355::t_f0926a23fe5aac 1-231
+.claude/skills/golang-uber-dig/evals/evals.json
+  s_14d0c4816e9355::t_0285cb58ecbee3 1-154
+.claude/skills/golang-uber-dig/references/advanced.md
+  s_14d0c4816e9355::t_132b650c073bf9 1-132
+.claude/skills/golang-uber-dig/references/recipes.md
+  s_14d0c4816e9355::t_430a4c2b4c56e8 1-275
+.claude/skills/golang-uber-dig/references/testing.md
+  s_14d0c4816e9355::t_76647a245bb280 1-133
+.claude/skills/golang-uber-fx/SKILL.md
+  s_14d0c4816e9355::t_cea8c9515a03ad 1-237
+.claude/skills/golang-uber-fx/evals/evals.json
+  s_14d0c4816e9355::t_8d2af904f79e67 1-156
+.claude/skills/golang-uber-fx/references/advanced.md
+  s_14d0c4816e9355::t_15f3afb3b32180 1-148
+.claude/skills/golang-uber-fx/references/recipes.md
+  s_14d0c4816e9355::t_054caaabd8a23c 1-342
+.claude/skills/golang-uber-fx/references/testing.md
+  s_14d0c4816e9355::t_2763ed4e7c1eb9 1-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "b6cacd67a0ebbe2cf5d0445220da65fbc7dfc538",
+  "prompts": {},
+  "sessions": {
+    "s_14d0c4816e9355": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "310d430b-f8fa-4989-a09d-fdb7ba335549",
+        "model": "unknown"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_f16beae5b895c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d73e7cc-f5a5-4769-85c9-a4441a466983",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
