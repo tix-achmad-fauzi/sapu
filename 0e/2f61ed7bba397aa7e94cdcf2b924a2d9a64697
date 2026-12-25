@@ -1,0 +1,313 @@
+testdata/samples/go/project/greet/go.mod
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-3
+testdata/samples/php/project/.gitignore
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-2
+testdata/samples/node/project/.gitignore
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-2
+cmd/version.go
+  s_067b636b529b13::t_1e8541a38a1230 1-66
+testdata/samples/odin/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+testdata/samples/php/project/greeting/composer.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-4
+testdata/samples/php/build.sh
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-4
+testdata/samples/flutter/project/lib/main.dart
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/vcpkg/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/zig/project/greet/build.zig.zon
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+testdata/samples/go/build.sh
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-7
+testdata/samples/angular/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/php/expected.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-5
+testdata/samples/cmake/project/main.c
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-6
+testdata/samples/angular/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-4
+testdata/samples/laravel/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-5
+testdata/samples/zig/project/main.zig
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+testdata/samples/maven/project/pom.xml
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-12
+.github/workflows/release.yml
+  s_067b636b529b13::t_da223b8d9cd024 1-71
+testdata/samples/node/expected.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-5
+testdata/samples/gradle/build.sh
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-4
+testdata/samples/angular/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+testdata/samples/dotnet/project/hello.csproj
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+cmd/version_test.go
+  s_067b636b529b13::t_9ccf5612beee48 1-112
+testdata/samples/flutter/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-4
+testdata/samples/laravel/project/package.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-13
+testdata/samples/node/project/package.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-8
+.goreleaser.yaml
+  s_067b636b529b13::t_c267fe6dd4f844 1-48
+testdata/samples/maven/project/.gitignore
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1
+testdata/samples/cmake/build.sh
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-9
+testdata/samples/go/project/greet/greet.go
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-5
+testdata/samples/dotnet/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+testdata/samples/angular/project/src/index.html
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/angular/project/package.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-23
+testdata/samples/flutter/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+testdata/samples/nextjs/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/nuxt/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-4
+testdata/samples/rust/project/src/main.rs
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-3
+docs/v6/PLAN.md
+  s_e2b655020fb14c::t_cd4169e0eaa9eb 3,44,68,74
+  s_e2b655020fb14c::t_b81cc926b240a2 130-131
+testdata/samples/nuxt/project/nuxt.config.js
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/odin/project/main.odin
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/nuxt/project/package.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-12
+testdata/samples/laravel/project/artisan
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-4
+testdata/samples/vcpkg/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/vcpkg/project/vcpkg.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/vite/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-5
+testdata/samples/zig/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+testdata/samples/zig/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-4
+testdata/samples/runner/main_test.go
+  s_68b9422ff1c7cd::t_6fb7354e800b7e 110-111,209-220
+  s_68b9422ff1c7cd::t_9072e0e14eace5 35,258
+  s_68b9422ff1c7cd::t_175c967873658f 1-34,36-109,112-208,221-257,259-329
+testdata/samples/python/project/pyproject.toml
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-7
+testdata/samples/nextjs/project/app/page.js
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/runner/main.go
+  s_e2b655020fb14c::t_17ae05d5d49076 108,114,122-127,145,159,161,163,192-194,198-202,258,263,315,320,339,348,383-384
+  s_68b9422ff1c7cd::t_b8539da6ef0753 1-107,109-113,115-121,128-144,146-158,160,162,164-191,195-197,203-257,259-262,264-314,316-319,321-338,340-347,349-382,385-478
+testdata/samples/laravel/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/maven/expected.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-5
+testdata/samples/python/expected.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-8
+testdata/samples/go/project/.gitignore
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-3
+testdata/samples/zig/project/build.zig
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-12
+testdata/samples/vite/project/package.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-12
+testdata/samples/gradle/project/settings.gradle
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1
+testdata/samples/cmake/project/CMakeLists.txt
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-4
+testdata/samples/odin/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-9
+testdata/samples/angular/project/src/main.ts
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+CONTRIBUTING.md
+  s_067b636b529b13::t_3d70863f1f9335 30-32
+  s_067b636b529b13::t_c52a9634c4f3e7 96-109
+  s_067b636b529b13::t_27412b505bea66 88,90
+  s_067b636b529b13::t_03cabbb741f7f8 1-29,33-87,89,91-95,110-200
+testdata/samples/dotnet/project/Program.cs
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+testdata/samples/gradle/project/src/main/java/example/Hello.java
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-7
+testdata/samples/nuxt/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+testdata/samples/vite/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+testdata/samples/python/project/.gitignore
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-6
+testdata/samples/odin/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-2
+testdata/samples/maven/project/src/main/java/example/Hello.java
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-7
+.github/workflows/samples.yml
+  s_68b9422ff1c7cd::t_88338d2df18f72 1-114
+testdata/samples/go/project/go.mod
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-7
+testdata/samples/laravel/project/greeting/composer.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-4
+testdata/samples/meson/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+testdata/samples/nuxt/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+CHANGELOG.md
+  s_067b636b529b13::t_7eb87b507331c4 1-22
+testdata/samples/vcpkg/project/overlay-ports/sample-greeting/greeting.h
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+cmd/root.go
+  s_067b636b529b13::t_90ccc692d28d29 63
+testdata/samples/node/build.sh
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-4
+testdata/samples/php/project/composer.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-10
+testdata/samples/angular/project/tsconfig.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-12
+testdata/samples/flutter/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/flutter/project/pubspec.yaml
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-9
+testdata/samples/laravel/project/vite.config.js
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/nextjs/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+testdata/samples/meson/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-2
+testdata/samples/zig/project/greet/build.zig
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+testdata/samples/cmake/project/.gitignore
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-2
+testdata/samples/angular/project/angular.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-21
+testdata/samples/laravel/project/composer.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-10
+testdata/samples/rust/build.sh
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-4
+testdata/samples/meson/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+testdata/samples/python/build.sh
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-8
+README.md
+  s_067b636b529b13::t_063cdf07b46010 237
+  s_067b636b529b13::t_34091a30d4054a 1-60,63-75,79-126,129-148,151-154,158-227,230-236,238-304
+  s_067b636b529b13::t_3d70863f1f9335 61-62,76-78,127-128,149-150,155-157,228-229
+testdata/samples/vcpkg/project/overlay-ports/sample-greeting/portfile.cmake
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/nextjs/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-5
+testdata/samples/nextjs/project/package.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-14
+testdata/samples/vite/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/gradle/expected.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-5
+testdata/samples/gradle/project/build.gradle
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-3
+testdata/samples/nextjs/project/next.config.mjs
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+testdata/samples/rust/project/.gitignore
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1
+testdata/samples/python/project/src/hello/__init__.py
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1
+testdata/samples/meson/project/meson.build
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/dotnet/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-5
+testdata/samples/laravel/project/resources/js/app.js
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+testdata/samples/meson/project/main.c
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/rust/expected.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-5
+testdata/samples/dotnet/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-2
+AGENTS.md
+  s_067b636b529b13::t_1ee2aa193db073 100-115
+testdata/samples/vite/project/index.html
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-6
+testdata/samples/go/project/main.go
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-11
+testdata/samples/node/project/greeting/package.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-4
+testdata/samples/vite/project/vite.config.js
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+testdata/samples/vcpkg/project/overlay-ports/sample-greeting/vcpkg.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-4
+testdata/samples/go/expected.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-7
+testdata/samples/vcpkg/project/.gitignore
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+internal/mapping/builtin_test.go
+  s_067b636b529b13::t_95f7ac67fe1977 88-164
+  s_067b636b529b13::t_3e90920a2d345d 5-6
+testdata/samples/nextjs/project/app/layout.js
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+testdata/samples/zig/project/build.zig.zon
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+testdata/samples/zig/build.sh
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-7
+testdata/samples/cmake/expected.json
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-6
+testdata/samples/vite/project/main.js
+  s_68b9422ff1c7cd::t_428b606dda71b4 1
+testdata/samples/gradle/project/.gitignore
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-2
+testdata/samples/node/project/greeting/index.js
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1
+testdata/samples/laravel/expected.json
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-8
+testdata/samples/nuxt/project/app/app.vue
+  s_68b9422ff1c7cd::t_428b606dda71b4 1-3
+testdata/samples/rust/project/Cargo.toml
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-6
+testdata/samples/maven/build.sh
+  s_68b9422ff1c7cd::t_2a6017d74ea5bd 1-4
+cmd/delete_safety_test.go
+  s_68b9422ff1c7cd::t_a3033f7d71f982 1301-1303,1337
+testdata/samples/make/build.sh
+  s_68b9422ff1c7cd::t_a25749688d2830 1-4
+testdata/samples/make/expected.json
+  s_68b9422ff1c7cd::t_7d6792a5d5c363 1-6
+testdata/samples/make/project/.gitignore
+  s_68b9422ff1c7cd::t_59a4787e02decb 1-2
+testdata/samples/make/project/Makefile
+  s_68b9422ff1c7cd::t_cef9d039b5427f 1-9
+testdata/samples/make/project/main.c
+  s_68b9422ff1c7cd::t_c8c49268485e9a 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "0e2f61ed7bba397aa7e94cdcf2b924a2d9a64697",
+  "prompts": {},
+  "sessions": {
+    "s_067b636b529b13": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ea1d34f-68e5-4b8e-9ad3-c8c3d21bbb3b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_68b9422ff1c7cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1095f4e7-e6cd-4b02-a23a-1bfbe6670df5",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    },
+    "s_e2b655020fb14c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "971437ee-29b1-42bd-982e-e8baba6851af",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
