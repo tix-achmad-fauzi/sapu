@@ -79,7 +79,13 @@ func deleteSymlink(t *testing.T, target, link string) {
 func deleteJunction(t *testing.T, target, link string) {
 	t.Helper()
 
-	command := exec.CommandContext(t.Context(), "cmd", "/c", "mklink", "/J", link, target) //nolint:gosec // G204: test folders.
+	// cmd splits a path at a comma, which the temporary folder has when the test's
+	// name has one, so it is given only the part below that folder.
+	relative, err := filepath.Rel(filepath.Dir(link), target)
+	require.NoError(t, err)
+
+	command := exec.CommandContext(t.Context(), "cmd", "/c", "mklink", "/J", filepath.Base(link), relative) //nolint:gosec // G204: test folders.
+	command.Dir = filepath.Dir(link)
 	output, err := command.CombinedOutput()
 	require.NoError(t, err, string(output))
 }

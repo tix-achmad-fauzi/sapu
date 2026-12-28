@@ -127,6 +127,12 @@ func recheckLinks() []recheckCase {
 				recheckLink(t, outside, filepath.Join(root, "app"))
 			}),
 		maven("the folder is a file", "`app/target` is now a link or a file", recheckFile("app/target")),
+		maven("a parent is a link to nothing", "`app` is now a link or a file", func(t *testing.T, root string) {
+			t.Helper()
+
+			recheckRemove("app")(t, root)
+			recheckLink(t, filepath.Join(root, "absent"), filepath.Join(root, "app"))
+		}),
 		maven("a parent is a file", "`app` is now a link or a file", recheckFile("app")),
 		{name: "the folder is gone", tree: recheckMaven, folder: "app/target", change: recheckRemove("app/target"), gone: true},
 		{name: "a parent is gone", tree: recheckMaven, folder: "app/target", change: recheckRemove("app"), gone: true},

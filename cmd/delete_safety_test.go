@@ -84,6 +84,9 @@ func safetyGit(t *testing.T, dir string, args ...string) {
 
 	settings := []string{
 		"-C", dir, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false",
+		// After a commit, Git would go on in the background and change the files
+		// that a test compares.
+		"-c", "maintenance.auto=false",
 	}
 	command := exec.CommandContext(t.Context(), "git", append(settings, args...)...) //nolint:gosec // G204: a test folder.
 	output, err := command.CombinedOutput()
@@ -538,7 +541,13 @@ func safetyLinkKinds() map[string]func(t *testing.T, target, link string) {
 		kinds["junction"] = func(t *testing.T, target, link string) {
 			t.Helper()
 
-			command := exec.CommandContext(t.Context(), "cmd", "/c", "mklink", "/J", link, target) //nolint:gosec // G204
+			// cmd splits a path at a comma, which the temporary folder has when the
+			// test's name has one, so it is given only the part below that folder.
+			relative, err := filepath.Rel(filepath.Dir(link), target)
+			require.NoError(t, err)
+
+			command := exec.CommandContext(t.Context(), "cmd", "/c", "mklink", "/J", filepath.Base(link), relative) //nolint:gosec // G204
+			command.Dir = filepath.Dir(link)
 			output, err := command.CombinedOutput()
 			require.NoError(t, err, string(output))
 		}
