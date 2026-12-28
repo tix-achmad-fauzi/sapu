@@ -10,7 +10,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"syscall"
 	"time"
 
 	"github.com/tix-achmad-fauzi/sapu/internal/scanner"
@@ -24,6 +26,14 @@ const (
 
 	kindBuild      = "build"
 	kindDependency = "dependency"
+
+	// retryLimit is how long replacing the file is tried while it is in use, and
+	// retryMaxWait the longest pause between two tries.
+	retryLimit   = 2 * time.Second
+	retryMaxWait = 50 * time.Millisecond
+
+	// errSharingViolation is the Windows error for a file that is open elsewhere.
+	errSharingViolation = syscall.Errno(32)
 )
 
 // ErrNoScan is the error of Load when no scan has been saved.
@@ -196,7 +206,32 @@ func replace(path string, data []byte) (err error) {
 		return err
 	}
 
-	return os.Rename(file.Name(), path)
+	return retry(
+		func() error { return os.Rename(file.Name(), path) },
+		func(err error) bool { return inUse(runtime.GOOS, err) },
+	)
+}
+
+// retry runs operation until it succeeds, fails with an error that again refuses,
+// or has been tried for retryLimit. It returns the last error.
+func retry(operation func() error, again func(error) bool) error {
+	start := time.Now()
+
+	for wait := time.Millisecond; ; wait = min(2*wait, retryMaxWait) {
+		err := operation()
+		if err == nil || !again(err) || time.Since(start) >= retryLimit {
+			return err
+		}
+
+		time.Sleep(wait)
+	}
+}
+
+// inUse reports whether err can mean that another program has the file open just
+// now. Only Windows then refuses to replace it, for as long as another sapu is
+// saving or loading the scan.
+func inUse(goos string, err error) bool {
+	return goos == "windows" && (errors.Is(err, fs.ErrPermission) || errors.Is(err, errSharingViolation))
 }
 
 // encode returns the file's content. It refuses a scan that decode would.

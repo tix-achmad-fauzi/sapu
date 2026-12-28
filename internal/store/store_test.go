@@ -1,12 +1,15 @@
 package store
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -269,6 +272,96 @@ func TestSave_failed(t *testing.T) {
 
 		require.ErrorIs(t, err, fs.ErrNotExist)
 	})
+}
+
+// Two runs of sapu can save at the same moment, and each must succeed.
+func TestSave_concurrent(t *testing.T) {
+	t.Parallel()
+
+	cacheDir := t.TempDir()
+
+	var group sync.WaitGroup
+
+	for range 8 {
+		group.Go(func() {
+			for range 5 {
+				assert.NoError(t, Save(cacheDir, sample()))
+			}
+		})
+	}
+
+	group.Wait()
+
+	_, err := Load(cacheDir)
+	require.NoError(t, err)
+	assertOnlyScan(t, cacheDir)
+}
+
+func TestRetry(t *testing.T) {
+	t.Parallel()
+
+	errBusy, errOther := errors.New("busy"), errors.New("other")
+
+	tests := []struct {
+		name string
+		// failures are returned in turn, and then nil, or the last one for ever.
+		failures []error
+		forever  bool
+		want     error
+		calls    int
+	}{
+		{name: "success at once", calls: 1},
+		{name: "success after two tries", failures: []error{errBusy, errBusy}, calls: 3},
+		{name: "another error", failures: []error{errOther}, want: errOther, calls: 1},
+		{name: "another error after a try", failures: []error{errBusy, errOther}, want: errOther, calls: 2},
+		{name: "never", failures: []error{errBusy}, forever: true, want: errBusy},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				start, calls := time.Now(), 0
+
+				err := retry(func() error {
+					calls++
+
+					if tt.forever {
+						return tt.failures[0]
+					}
+
+					if calls <= len(tt.failures) {
+						return tt.failures[calls-1]
+					}
+
+					return nil
+				}, func(err error) bool { return errors.Is(err, errBusy) })
+
+				require.ErrorIs(t, err, tt.want)
+
+				if tt.forever {
+					assert.GreaterOrEqual(t, time.Since(start), retryLimit)
+					assert.LessOrEqual(t, time.Since(start), retryLimit+retryMaxWait)
+				} else {
+					assert.Equal(t, tt.calls, calls)
+				}
+			})
+		})
+	}
+}
+
+func TestInUse(t *testing.T) {
+	t.Parallel()
+
+	denied := &os.LinkError{Op: "rename", Err: fs.ErrPermission}
+	shared := &os.LinkError{Op: "rename", Err: errSharingViolation}
+
+	assert.True(t, inUse("windows", denied))
+	assert.True(t, inUse("windows", shared))
+	assert.False(t, inUse("windows", fs.ErrNotExist))
+	assert.False(t, inUse("linux", denied))
+	assert.False(t, inUse("linux", shared))
 }
 
 func TestLoad(t *testing.T) {
