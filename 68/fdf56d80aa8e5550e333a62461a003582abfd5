@@ -1,0 +1,23 @@
+cmd/delete_test.go
+  s_98aafbd630f80f::t_5bd33789a3d3ee 50-53
+cmd/list_test.go
+  s_98aafbd630f80f::t_09c118f8abb661 34-37
+cmd/scan_test.go
+  s_98aafbd630f80f::t_e3a621b27efe68 401-402,408-413,435-436
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "68fdf56d80aa8e5550e333a62461a003582abfd5",
+  "prompts": {},
+  "sessions": {
+    "s_98aafbd630f80f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "16e5ff56-3c97-41f0-9245-d7f39bcbed53",
+        "model": "unknown"
+      },
+      "human_author": "wissensalt <achmad.fauzi@tiket.com>"
+    }
+  }
+}
