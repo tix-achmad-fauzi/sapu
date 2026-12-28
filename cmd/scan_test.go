@@ -398,13 +398,19 @@ func TestExecute_scanOutputFails(t *testing.T) {
 	assert.Contains(t, stderr.String(), "disk full")
 }
 
-// lock takes away every permission on a folder until the test ends.
-func lock(t *testing.T, dir string) {
+// skipWithoutPermissions skips a test that needs a folder to be unreadable.
+func skipWithoutPermissions(t *testing.T) {
 	t.Helper()
 
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		t.Skip("folder permissions don't stop this user from reading")
 	}
+}
+
+// lock takes away every permission on a folder until the test ends.
+func lock(t *testing.T, dir string) {
+	t.Helper()
+	skipWithoutPermissions(t)
 
 	require.NoError(t, os.Chmod(dir, 0))
 	t.Cleanup(func() { assert.NoError(t, os.Chmod(dir, 0o700)) }) //nolint:gosec // restores a test folder
@@ -426,6 +432,8 @@ func TestExecute_scanUnreadableRoot(t *testing.T) {
 
 func TestExecute_scanUnreadableFolder(t *testing.T) {
 	t.Parallel()
+	// Before the tree is made: Windows allows no control character in a name.
+	skipWithoutPermissions(t)
 
 	root := tree(t, "ok/pom.xml", "ok/target/", "locked\x1bname/")
 	locked := filepath.Join(root, "locked\x1bname")

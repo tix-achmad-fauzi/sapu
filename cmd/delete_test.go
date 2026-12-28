@@ -47,6 +47,10 @@ func deleteCache(t *testing.T) string {
 		t.Setenv(name, home)
 	}
 
+	// Windows would otherwise keep the configuration in the cache folder, where a
+	// test puts a file in the way.
+	t.Setenv("AppData", t.TempDir())
+
 	dir, err := os.UserCacheDir()
 	require.NoError(t, err)
 	require.True(t, strings.HasPrefix(dir, home), dir)
