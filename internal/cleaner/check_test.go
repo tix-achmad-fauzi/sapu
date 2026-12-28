@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -245,6 +246,8 @@ func TestCheck_everyMappingOutsideGit(t *testing.T) {
 			require.True(t, known)
 
 			for _, path := range append(append([]string{}, m.Outputs...), m.Dependencies...) {
+				// Windows allows no "*" in a name.
+				path = strings.ReplaceAll(path, "*", "any")
 				root := tempDir(t)
 				write(t, root, path+"/file")
 

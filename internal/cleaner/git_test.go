@@ -173,8 +173,12 @@ func leaveOrphan() int {
 func runGit(t *testing.T, dir string, args ...string) {
 	t.Helper()
 
-	identity := []string{"-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "protocol.file.allow=always"}
-	command := exec.CommandContext(t.Context(), "git", append(identity, args...)...) //nolint:gosec // G204: test input.
+	settings := []string{
+		"-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "protocol.file.allow=always",
+		// After a commit, Git would go on changing the repository in the background.
+		"-c", "maintenance.auto=false",
+	}
+	command := exec.CommandContext(t.Context(), "git", append(settings, args...)...) //nolint:gosec // G204: test input.
 	command.Dir = dir
 
 	output, err := command.CombinedOutput()

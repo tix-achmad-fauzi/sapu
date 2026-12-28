@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -239,8 +240,12 @@ func deleteAnswer(t *testing.T, answers string, args ...string) deleteResult {
 	return deleteRun(t.Context(), strings.NewReader(answers), true, args...)
 }
 
+// errHookStopped is the read error after a hook that ended its goroutine.
+var errHookStopped = errors.New("the hook did not finish")
+
 // deleteHook calls hook before the byte at the given offset of text is read,
-// and after that reads it.
+// and after that reads it. A hook that a failed requirement stops gives an
+// error: the command waits for this read, so the test would never end.
 type deleteHook struct {
 	text     string
 	at, read int
@@ -249,7 +254,23 @@ type deleteHook struct {
 
 func (r *deleteHook) Read(p []byte) (int, error) {
 	if r.read == r.at && r.hook != nil {
-		r.hook()
+		finished := make(chan bool, 1)
+
+		// A failed requirement ends the goroutine it is in, so not this one.
+		go func() {
+			done := false
+
+			defer func() { finished <- done }()
+
+			r.hook()
+
+			done = true
+		}()
+
+		if !<-finished {
+			return 0, errHookStopped
+		}
+
 		r.hook = nil
 	}
 

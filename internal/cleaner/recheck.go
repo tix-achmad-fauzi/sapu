@@ -100,7 +100,9 @@ func (c *Checker) recheck(
 	}
 
 	if reason.Code != "" {
-		return skip(saved.Path, reason)
+		// Not asked whether the folder is gone: behind a file that took a parent's
+		// place, Windows says that it is and other systems don't.
+		return keep(reason), nil
 	}
 
 	current, reason, err := matchAgain(ctx, root, mappings, saved)
